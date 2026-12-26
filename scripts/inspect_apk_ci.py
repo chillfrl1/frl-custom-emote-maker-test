@@ -7,6 +7,7 @@ Unity files remain in temporary storage. Two JSON reports are written to docs/:
  Unity object and animation findings.
 """
 
+import hashlib
 import json
 import re
 import shutil
@@ -31,6 +32,16 @@ def normalized(name: str) -> str:
     return name.replace("\\", "/").lower()
 
 
+def file_digests(path: Path):
+    md5 = hashlib.md5()
+    sha256 = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            md5.update(chunk)
+            sha256.update(chunk)
+    return md5.hexdigest(), sha256.hexdigest()
+
+
 def read_prefix(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int = 8192) -> bytes:
     try:
         with archive.open(info) as handle:
@@ -48,6 +59,9 @@ def is_unity_candidate(info: zipfile.ZipInfo, prefix: bytes) -> bool:
         return False
     if norm.endswith(("global-metadata.dat", ".dll", ".so", ".xml", ".json", ".txt")):
         return False
+    basename = norm.rsplit("/", 1)[-1]
+    if re.fullmatch(r"[0-9a-f]{32}", basename):
+        return True
     return bool(VERSION_RE.search(prefix)) or prefix.startswith(UNITY_MAGIC)
 
 
@@ -164,6 +178,7 @@ def inspect_unity(asset_path: Path, archive_name: str):
         "asset": archive_name,
         "object_type_counts": {},
         "clips": [],
+        "animation_components": [],
         "named_objects": [],
         "text_matches": [],
         "errors": [],
@@ -198,6 +213,25 @@ def inspect_unity(asset_path: Path, archive_name: str):
                 result["clips"].append(clip)
             except Exception as exc:
                 result["errors"].append(f"clip {obj.path_id}: {type(exc).__name__}: {exc}")
+        if type_name == "Animation" and data is not None:
+            references = []
+            for ref in getattr(data, "m_Animations", None) or []:
+                file_id = int(getattr(ref, "m_FileID", 0) or 0)
+                external_path = ""
+                try:
+                    external_path = data.assets_file.externals[file_id - 1].path if file_id else ""
+                except (IndexError, AttributeError):
+                    pass
+                references.append({
+                    "file_id": file_id,
+                    "path_id": int(getattr(ref, "m_PathID", 0) or 0),
+                    "external_path": external_path,
+                })
+            result["animation_components"].append({
+                "name": name,
+                "path_id": obj.path_id,
+                "references": references,
+            })
         if name and NAME_RE.search(name) and type_name not in {"AnimationClip"}:
             result["named_objects"].append({
                 "type": type_name,
@@ -228,12 +262,19 @@ def main() -> int:
         print(f"APK not found: {apk}", file=sys.stderr)
         return 1
 
+    apk_md5, apk_sha256 = file_digests(apk)
+    apk_identity = {
+        "name": apk.name,
+        "size": apk.stat().st_size,
+        "md5": apk_md5,
+        "sha256": apk_sha256,
+    }
     report = {
-        "apk": {"name": apk.name, "size": apk.stat().st_size},
+        "apk": apk_identity,
         "method": "ZIP central-directory and Unity object inspection; APK code was not executed",
     }
     unity_report = {
-        "apk": {"name": apk.name, "size": apk.stat().st_size},
+        "apk": apk_identity,
         "assets": [],
         "errors": [],
     }
@@ -307,6 +348,9 @@ def main() -> int:
                 with archive.open(info) as source, destination.open("wb") as target:
                     shutil.copyfileobj(source, target, length=1024 * 1024)
                 finding = inspect_unity(destination, info.filename)
+                if len(finding["errors"]) > 20:
+                    finding["error_count"] = len(finding["errors"])
+                    finding["errors"] = finding["errors"][:20]
                 unity_report["assets"].append(finding)
                 print(f"Inspected {info.filename}: {len(finding['clips'])} clips", flush=True)
             except Exception as exc:
