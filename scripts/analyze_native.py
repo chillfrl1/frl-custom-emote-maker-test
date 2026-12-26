@@ -11,7 +11,7 @@ import struct
 import sys
 from pathlib import Path
 
-from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
+from capstone import Cs, CsError, CS_ARCH_ARM64, CS_MODE_ARM
 from capstone.arm64 import (
     ARM64_OP_IMM,
     ARM64_OP_REG,
@@ -22,12 +22,12 @@ from elftools.elf.sections import Section
 
 
 TARGET_RE = re.compile(
-    r"emote|driveranimation|animation|animator|\.frlw|frlwlk01|frlcfg01|"
+    r"emote|driveranimation|animation|animator|\.frlw|frlwlk01|frlcfg01|frlcam01|"
     r"frl_replays|stig_no1|armature|laugh|twerk|gangnam|clap|wave|"
-    r"handstand|footwork|backflip|running man|arm wave|head spin|flair|"
-    r"(?:^|[^a-z])(?:walk|run|idle|jump)(?:$|[^a-z])",
+    r"handstand|footwork|backflip|running man|arm wave|head spin|flair",
     re.IGNORECASE,
 )
+EXACT_TARGET_RE = re.compile(r"^(?:WALK|RUN|IDLE|JUMP|FRL JUMP)$", re.IGNORECASE)
 MAGIC_VALUES = [b"FRLW", b"LK01", b"FRLC", b"CFG0", b"FRLA", b"CAM0"]
 
 
@@ -78,7 +78,7 @@ def read_strings(path):
             continue
         offset = int(match.group(1), 16)
         text = match.group(2)
-        if TARGET_RE.search(text):
+        if TARGET_RE.search(text) or EXACT_TARGET_RE.fullmatch(text.strip()):
             result.append({"file_offset": offset, "text": text})
     return result
 
@@ -119,7 +119,9 @@ def analyze(library_path, strings_path):
         target_by_address = {}
         for string in strings:
             for candidate in string["virtual_address_candidates"]:
-                target_by_address.setdefault(candidate["address"], []).append(string["text"])
+                names = target_by_address.setdefault(candidate["address"], [])
+                if string["text"] not in names:
+                    names.append(string["text"])
         sections = [
             {
                 "name": section.name,
@@ -144,7 +146,10 @@ def analyze(library_path, strings_path):
         # also catch packed tables; eight-byte-aligned pointers are included.
         pointer_references = []
         relocation_references = []
+        relocation_records = []
         magic_references = []
+        data_blobs = []
+        data_rel_ro_hex = None
         for section in elf.iter_sections():
             if not isinstance(section, Section):
                 continue
@@ -153,7 +158,10 @@ def analyze(library_path, strings_path):
             data = section.data()
             if not data:
                 continue
-            if not section["sh_flags"] & 0x4:
+            is_relocation = section["sh_type"] in {"SHT_RELA", "SHT_REL"}
+            if section.name == ".data.rel.ro":
+                data_rel_ro_hex = data.hex()
+            if not is_relocation and not section["sh_flags"] & 0x4:
                 for relative in range(0, len(data) - 7, 4):
                     value = struct.unpack_from("<Q", data, relative)[0]
                     names = target_by_address.get(value)
@@ -166,9 +174,12 @@ def analyze(library_path, strings_path):
                         "target": value,
                         "strings": names,
                     })
-            if section["sh_type"] in {"SHT_RELA", "SHT_REL"}:
+            if is_relocation:
                 for relocation in section.iter_relocations():
-                    addend = relocation["r_addend"]
+                    record = dict(relocation.entry)
+                    record["section"] = section.name
+                    relocation_records.append(record)
+                    addend = relocation.entry.get("r_addend", 0)
                     names = target_by_address.get(addend)
                     if not names:
                         continue
@@ -178,22 +189,35 @@ def analyze(library_path, strings_path):
                         "addend": addend,
                         "strings": names,
                     })
-            for magic in MAGIC_VALUES:
-                start = 0
-                while True:
-                    relative = data.find(magic, start)
+            if not is_relocation:
+                for magic in MAGIC_VALUES:
+                    start = 0
+                    while True:
+                        relative = data.find(magic, start)
+                        if relative < 0:
+                            break
+                        magic_references.append({
+                            "section": section.name,
+                            "file_offset": section["sh_offset"] + relative,
+                            "address": section["sh_addr"] + relative,
+                            "magic": magic.decode("ascii"),
+                            "context": data[max(0, relative - 16):relative + 32].decode(
+                                "ascii", "backslashreplace"
+                            ),
+                        })
+                        start = relative + 1
+                for magic in (b"FRLCFG01", b"FRLCAM01", b"FRLWLK01"):
+                    relative = data.find(magic)
                     if relative < 0:
-                        break
-                    magic_references.append({
+                        continue
+                    blob = data[relative:relative + 256]
+                    data_blobs.append({
                         "section": section.name,
                         "file_offset": section["sh_offset"] + relative,
                         "address": section["sh_addr"] + relative,
                         "magic": magic.decode("ascii"),
-                        "context": data[max(0, relative - 16):relative + 32].decode(
-                            "ascii", "backslashreplace"
-                        ),
+                        "hex": blob.hex(),
                     })
-                    start = relative + 1
 
     md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
     md.detail = True
@@ -219,7 +243,11 @@ def analyze(library_path, strings_path):
 
     for index, insn in enumerate(instructions):
         mnemonic = insn.mnemonic
-        operands = insn.operands
+        try:
+            operands = insn.operands
+        except CsError:
+            # SKIPDATA instructions are data, not decodable ARM64 instructions.
+            continue
         if mnemonic == "adrp" and len(operands) >= 2 and operands[1].type == ARM64_OP_IMM:
             destination = operands[0].reg
             immediate = operands[1].imm
@@ -299,6 +327,10 @@ def analyze(library_path, strings_path):
         "pointer_references": pointer_references,
         "relocation_reference_count": len(relocation_references),
         "relocation_references": relocation_references,
+        "relocation_record_count": len(relocation_records),
+        "relocation_records": relocation_records,
+        "data_rel_ro_hex": data_rel_ro_hex,
+        "data_blobs": data_blobs,
         "magic_reference_count": len(magic_references),
         "magic_references": magic_references,
     }
