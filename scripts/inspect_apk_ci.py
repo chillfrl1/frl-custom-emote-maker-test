@@ -23,8 +23,21 @@ INTERESTING_RE = re.compile(
     r"\.assets$|\.bundle$|managed|il2cpp|global-metadata",
     re.IGNORECASE,
 )
-NAME_RE = re.compile(r"stig|walk|get.?out|emote|character|anim", re.IGNORECASE)
-DETAIL_RE = re.compile(r"walk|get.?out|emote", re.IGNORECASE)
+EMOTE_RE = re.compile(
+    r"emote|laugh|twerk|gangnam|clap|running[ _-]?man|arm[ _-]?wave|"
+    r"head[ _-]?spin|flair|handstand|footwork|backflip|wave",
+    re.IGNORECASE,
+)
+NAME_RE = re.compile(
+    r"stig|walk|get.?out|emote|character|anim|laugh|twerk|gangnam|clap|"
+    r"running[ _-]?man|arm[ _-]?wave|head[ _-]?spin|flair|handstand|footwork|backflip|wave",
+    re.IGNORECASE,
+)
+DETAIL_RE = re.compile(
+    r"walk|get.?out|emote|laugh|twerk|gangnam|clap|running[ _-]?man|"
+    r"arm[ _-]?wave|head[ _-]?spin|flair|handstand|footwork|backflip|wave",
+    re.IGNORECASE,
+)
 UNITY_MAGIC = (b"UnityFS", b"UnityWeb", b"UnityRaw", b"UnityWebStream")
 SPLIT_RE = re.compile(r"^(.*)\.split(\d+)$", re.IGNORECASE)
 
@@ -59,7 +72,7 @@ def read_prefix(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int = 81
 def is_unity_candidate(info: zipfile.ZipInfo, prefix: bytes) -> bool:
     """Recognize both conventional .assets files and hash-named Unity files."""
     norm = normalized(info.filename)
-    if norm.endswith((".assets", ".bundle")):
+    if norm.endswith((".assets", ".bundle", ".resource")):
         return True
     if not norm.startswith("assets/bin/data/"):
         return False
@@ -92,7 +105,10 @@ def plain(value):
         return {
             k: plain(v)
             for k, v in vars(value).items()
-            if not k.startswith("_") and k not in {"object_reader", "assets_file"}
+            if not k.startswith("_") and k not in {
+                "object_reader", "assets_file", "assetsfile", "parent",
+                "environment", "reader", "file",
+            }
         }
     return str(value)
 
@@ -110,6 +126,52 @@ def object_name(obj, data=None):
     except Exception:
         pass
     return ""
+
+
+def pptr_info(ref, data=None):
+    if ref is None:
+        return None
+    file_id = int(getattr(ref, "m_FileID", 0) or 0)
+    external_path = ""
+    if data is not None and file_id:
+        try:
+            external_path = data.assets_file.externals[file_id - 1].path
+        except (IndexError, AttributeError):
+            pass
+    return {
+        "file_id": file_id,
+        "path_id": int(getattr(ref, "m_PathID", 0) or 0),
+        "external_path": external_path,
+    }
+
+
+def deref_name(ref):
+    if ref is None:
+        return ""
+    try:
+        target = ref.deref_parse_as_object()
+        return str(getattr(target, "m_Name", "") or "")
+    except Exception:
+        return ""
+
+
+def string_values(value, depth=0):
+    if depth > 10:
+        return []
+    if isinstance(value, str):
+        return [value] if value and len(value) <= 10000 else []
+    if isinstance(value, dict):
+        result = []
+        for key, item in value.items():
+            result.extend(string_values(key, depth + 1))
+            result.extend(string_values(item, depth + 1))
+        return result
+    if isinstance(value, (list, tuple)):
+        result = []
+        for item in value:
+            result.extend(string_values(item, depth + 1))
+        return result
+    return []
 
 
 def keyframe_data(curve):
@@ -185,6 +247,8 @@ def inspect_unity(asset_path: Path, archive_name: str):
         "object_type_counts": {},
         "clips": [],
         "animation_components": [],
+        "mono_behaviours": [],
+        "mono_scripts": [],
         "named_objects": [],
         "text_matches": [],
         "errors": [],
@@ -202,6 +266,7 @@ def inspect_unity(asset_path: Path, archive_name: str):
         should_read = type_name in {
             "AnimationClip", "GameObject", "AnimatorController", "Animator",
             "Avatar", "TextAsset", "Animation", "SkinnedMeshRenderer",
+            "MonoBehaviour", "MonoScript",
         }
         data = None
         if should_read:
@@ -238,6 +303,47 @@ def inspect_unity(asset_path: Path, archive_name: str):
                 "path_id": obj.path_id,
                 "references": references,
             })
+        if type_name == "MonoScript" and data is not None:
+            result["mono_scripts"].append({
+                "asset": archive_name,
+                "path_id": obj.path_id,
+                "name": name,
+                "class_name": str(getattr(data, "m_ClassName", "") or ""),
+                "namespace": str(getattr(data, "m_Namespace", "") or ""),
+                "assembly": str(getattr(data, "m_AssemblyName", "") or ""),
+            })
+        if type_name == "MonoBehaviour" and data is not None:
+            try:
+                serialized = plain(data)
+                strings = string_values(serialized)
+            except Exception:
+                serialized = {}
+                strings = []
+            script_ref = getattr(data, "m_Script", None)
+            game_object_ref = getattr(data, "m_GameObject", None)
+            script_name = deref_name(script_ref)
+            game_object_name = deref_name(game_object_ref)
+            if (
+                EMOTE_RE.search(name)
+                or EMOTE_RE.search(script_name)
+                or any(EMOTE_RE.search(value) for value in strings)
+            ):
+                item = {
+                    "asset": archive_name,
+                    "path_id": obj.path_id,
+                    "name": name,
+                    "script": pptr_info(script_ref, data),
+                    "script_name": script_name,
+                    "game_object": pptr_info(game_object_ref, data),
+                    "game_object_name": game_object_name,
+                    "strings": strings[:100],
+                }
+                try:
+                    if len(json.dumps(serialized)) <= 200000:
+                        item["data"] = serialized
+                except Exception:
+                    pass
+                result["mono_behaviours"].append(item)
         if name and NAME_RE.search(name) and type_name not in {"AnimationClip"}:
             result["named_objects"].append({
                 "type": type_name,
@@ -246,12 +352,14 @@ def inspect_unity(asset_path: Path, archive_name: str):
             })
         if type_name == "TextAsset" and data is not None:
             text = str(getattr(data, "m_Script", "") or "")
-            if NAME_RE.search(text) or NAME_RE.search(name):
-                result["text_matches"].append({
-                    "name": name,
-                    "path_id": obj.path_id,
-                    "text_prefix": text[:12000],
-                })
+            result["text_matches"].append({
+                "asset": archive_name,
+                "name": name,
+                "path_id": obj.path_id,
+                "text_length": len(text),
+                "matches_emote_terms": bool(NAME_RE.search(text) or EMOTE_RE.search(text) or NAME_RE.search(name)),
+                "text_prefix": text[:30000],
+            })
     result["object_type_counts"] = dict(sorted(counts.items()))
     result["clips"].sort(key=lambda clip: clip.get("name", ""))
     result["named_objects"].sort(key=lambda item: (item["type"], item["name"]))
@@ -337,7 +445,7 @@ def main() -> int:
             base_norm = normalized(base)
             base_name = base.replace("\\", "/").rsplit("/", 1)[-1]
             if not (
-                base_norm.endswith((".assets", ".bundle"))
+                base_norm.endswith((".assets", ".bundle", ".resource"))
                 or base_name.lower().startswith("level")
                 or base_norm.endswith("globalgamemanagers")
             ):
