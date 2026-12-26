@@ -1,0 +1,1 @@
+/usr/bin/nm: /tmp/frl-native/libmain.so: no symbols
