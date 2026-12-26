@@ -24,6 +24,7 @@ INTERESTING_RE = re.compile(
 )
 NAME_RE = re.compile(r"stig|walk|get.?out|emote|character|anim", re.IGNORECASE)
 DETAIL_RE = re.compile(r"walk|get.?out|emote", re.IGNORECASE)
+UNITY_MAGIC = (b"UnityFS", b"UnityWeb", b"UnityRaw", b"UnityWebStream")
 
 
 def normalized(name: str) -> str:
@@ -36,6 +37,18 @@ def read_prefix(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int = 81
             return handle.read(limit)
     except (OSError, zipfile.BadZipFile, RuntimeError):
         return b""
+
+
+def is_unity_candidate(info: zipfile.ZipInfo, prefix: bytes) -> bool:
+    """Recognize both conventional .assets files and hash-named Unity files."""
+    norm = normalized(info.filename)
+    if norm.endswith((".assets", ".bundle")):
+        return True
+    if not norm.startswith("assets/bin/data/"):
+        return False
+    if norm.endswith(("global-metadata.dat", ".dll", ".so", ".xml", ".json", ".txt")):
+        return False
+    return bool(VERSION_RE.search(prefix)) or prefix.startswith(UNITY_MAGIC)
 
 
 def plain(value):
@@ -262,10 +275,16 @@ def main() -> int:
             entry = {"path": name, "size": info.file_size}
             if INTERESTING_RE.search(norm):
                 interesting_entries.append(entry)
-            if norm.endswith((".assets", ".bundle")):
-                asset_entries.append(entry)
+            conventional_asset = norm.endswith((".assets", ".bundle"))
+            if conventional_asset or norm.startswith("assets/bin/data/"):
                 prefix = read_prefix(archive, info)
                 versions.update(match.group().decode("ascii") for match in VERSION_RE.finditer(prefix))
+            if conventional_asset:
+                asset_entries.append(entry)
+            if is_unity_candidate(info, prefix if conventional_asset or norm.startswith("assets/bin/data/") else b""):
+                # Hash-named files in this APK are Unity serialized assets too.
+                if not conventional_asset:
+                    asset_entries.append(entry)
                 unity_assets.append(info)
             if norm.endswith("global-metadata.dat"):
                 prefix = read_prefix(archive, info)
