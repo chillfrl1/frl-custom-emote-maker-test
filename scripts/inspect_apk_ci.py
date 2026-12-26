@@ -26,10 +26,16 @@ INTERESTING_RE = re.compile(
 NAME_RE = re.compile(r"stig|walk|get.?out|emote|character|anim", re.IGNORECASE)
 DETAIL_RE = re.compile(r"walk|get.?out|emote", re.IGNORECASE)
 UNITY_MAGIC = (b"UnityFS", b"UnityWeb", b"UnityRaw", b"UnityWebStream")
+SPLIT_RE = re.compile(r"^(.*)\.split(\d+)$", re.IGNORECASE)
 
 
 def normalized(name: str) -> str:
     return name.replace("\\", "/").lower()
+
+
+def split_base(name: str):
+    match = SPLIT_RE.match(name)
+    return match.group(1) if match else None
 
 
 def file_digests(path: Path):
@@ -313,25 +319,62 @@ def main() -> int:
         asset_entries = []
         interesting_entries = []
         unity_assets = []
+
+        # Many Unity files in this APK are stored as .split0/.split1/... parts.
+        # Group them before selecting candidates; UnityPy can reassemble them
+        # when the parts retain their original filenames on disk.
+        split_groups = {}
+        split_part_names = set()
         for info in infos:
+            base = split_base(info.filename)
+            if base and normalized(info.filename).startswith("assets/bin/data/"):
+                match = SPLIT_RE.match(info.filename)
+                split_groups.setdefault(base, {})[int(match.group(2))] = info
+                split_part_names.add(info.filename)
+        for base, parts in split_groups.items():
+            if 0 not in parts:
+                continue
+            base_norm = normalized(base)
+            base_name = base.replace("\\", "/").rsplit("/", 1)[-1]
+            if not (
+                base_norm.endswith((".assets", ".bundle"))
+                or base_name.lower().startswith("level")
+                or base_norm.endswith("globalgamemanagers")
+            ):
+                continue
+            ordered_parts = [parts[number] for number in sorted(parts)]
+            unity_assets.append({"name": base, "parts": ordered_parts, "split": True})
+            asset_entries.append({
+                "path": base,
+                "size": sum(part.file_size for part in ordered_parts),
+                "split_parts": len(ordered_parts),
+            })
+            if INTERESTING_RE.search(base_norm):
+                interesting_entries.append({"path": base, "size": sum(part.file_size for part in ordered_parts)})
+            prefix = read_prefix(archive, ordered_parts[0])
+            versions.update(match.group().decode("ascii") for match in VERSION_RE.finditer(prefix))
+
+        for info in infos:
+            if info.filename in split_part_names:
+                continue
             name = info.filename
             norm = normalized(name)
             entry = {"path": name, "size": info.file_size}
             if INTERESTING_RE.search(norm):
                 interesting_entries.append(entry)
             conventional_asset = norm.endswith((".assets", ".bundle"))
+            prefix = b""
             if conventional_asset or norm.startswith("assets/bin/data/"):
                 prefix = read_prefix(archive, info)
                 versions.update(match.group().decode("ascii") for match in VERSION_RE.finditer(prefix))
             if conventional_asset:
                 asset_entries.append(entry)
-            if is_unity_candidate(info, prefix if conventional_asset or norm.startswith("assets/bin/data/") else b""):
+            if is_unity_candidate(info, prefix):
                 # Hash-named files in this APK are Unity serialized assets too.
                 if not conventional_asset:
                     asset_entries.append(entry)
-                unity_assets.append(info)
+                unity_assets.append({"name": name, "parts": [info], "split": False})
             if norm.endswith("global-metadata.dat"):
-                prefix = read_prefix(archive, info)
                 versions.update(match.group().decode("ascii") for match in VERSION_RE.finditer(prefix))
 
         report["unity_versions_in_asset_headers"] = sorted(versions)
@@ -345,20 +388,31 @@ def main() -> int:
             if normalized(info.filename).startswith("assets/bin/data/")
         ][:500]
 
-        for index, info in enumerate(unity_assets):
-            destination = temp_path / f"{index:03d}.assets"
+        for index, asset in enumerate(unity_assets):
+            group_dir = temp_path / f"{index:03d}"
+            group_dir.mkdir(parents=True)
+            base_name = asset["name"].replace("\\", "/").rsplit("/", 1)[-1]
             try:
-                with archive.open(info) as source, destination.open("wb") as target:
-                    shutil.copyfileobj(source, target, length=1024 * 1024)
-                finding = inspect_unity(destination, info.filename)
+                if asset["split"]:
+                    for part in asset["parts"]:
+                        part_name = part.filename.replace("\\", "/").rsplit("/", 1)[-1]
+                        with archive.open(part) as source, (group_dir / part_name).open("wb") as target:
+                            shutil.copyfileobj(source, target, length=1024 * 1024)
+                    destination = group_dir / f"{base_name}.split0"
+                else:
+                    destination = group_dir / base_name
+                    info = asset["parts"][0]
+                    with archive.open(info) as source, destination.open("wb") as target:
+                        shutil.copyfileobj(source, target, length=1024 * 1024)
+                finding = inspect_unity(destination, asset["name"])
                 if len(finding["errors"]) > 20:
                     finding["error_count"] = len(finding["errors"])
                     finding["errors"] = finding["errors"][:20]
                 unity_report["assets"].append(finding)
-                print(f"Inspected {info.filename}: {len(finding['clips'])} clips", flush=True)
+                print(f"Inspected {asset['name']}: {len(finding['clips'])} clips", flush=True)
             except Exception as exc:
                 unity_report["errors"].append(
-                    f"{info.filename}: {type(exc).__name__}: {exc}"
+                    f"{asset['name']}: {type(exc).__name__}: {exc}"
                 )
 
         external_paths = sorted({
@@ -368,16 +422,22 @@ def main() -> int:
             for ref in component["references"]
             if ref.get("external_path")
         })
+        available_assets = {}
+        for info in infos:
+            base = split_base(info.filename) or info.filename
+            base_norm = normalized(base)
+            available_assets.setdefault(base_norm, base)
+            available_assets.setdefault(base_norm.rsplit("/", 1)[-1], base)
         report["animation_external_files"] = []
         for external_path in external_paths:
             external_norm = normalized(external_path)
             external_base = external_norm.rsplit("/", 1)[-1]
-            matches = [
-                info.filename for info in infos
-                if normalized(info.filename) == external_norm
-                or normalized(info.filename).endswith("/" + external_norm)
-                or normalized(info.filename).rsplit("/", 1)[-1] == external_base
-            ]
+            matches = sorted({
+                base for key, base in available_assets.items()
+                if key == external_norm
+                or key.endswith("/" + external_norm)
+                or key.rsplit("/", 1)[-1] == external_base
+            })
             report["animation_external_files"].append({
                 "path": external_path,
                 "matches": matches,
