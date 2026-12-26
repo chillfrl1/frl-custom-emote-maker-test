@@ -58,6 +58,25 @@ Reject the file if any of these fail:
 - any value is `NaN`, `Infinity`, or not a number
 - any bone/axis direction has length outside `0.98 .. 1.02`
 
+## Import and playback
+
+Use the page’s JSON file picker to import a `.frlemote.json` file. The importer
+checks the format/version, bone and axis order, frame count, finite values, and
+unit direction vectors. It is limited to 10 MB and 3,600 frames. Safe imports can
+be played, paused, scrubbed, viewed as the Stig character or skeleton, and downloaded
+again. Native `.frlw` files are not accepted by this importer because no verified
+native serialization mapping has been established.
+
+## Graphic-pose protection
+
+The safety check is a conservative pose heuristic, not an image classifier or a
+definitive NSFW label. It looks for a sustained combination of a folded or
+horizontal posture, a wide stance, and both hands close to the pelvis. A high
+confidence result blocks import, playback, and download. Ordinary upright dance
+motion, including twerk-like hip movement by itself, is allowed. A review result is
+shown when the evidence is less clear. The same check runs on newly tracked clips
+and on approximate joints reconstructed from imported emote frames.
+
 ## Rig
 
 The inspected APK confirms `STIG_NO1` as a GameObject/transform root, but it also

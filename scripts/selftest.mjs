@@ -3,6 +3,8 @@
 import { buildEmote, serialize, validate } from '../src/emote.js';
 import { AXES, BONES, FPS, mirror, pt, smooth } from '../src/rig.js';
 import { fillGaps } from '../src/track.js';
+import { validateImport } from '../src/import.js';
+import { analyzePoses, assessEmoteSafety, assessTrackedSafety } from '../src/safety.js';
 
 const W = 1280;
 const H = 720;
@@ -259,6 +261,51 @@ function trackedWith(mutator) {
 
 // Virtual joints resolve to the expected midpoints.
 check('mid hips', Math.abs(pt(frames[0].world, -1).x) < 1e-9);
+
+// --- Import and pose-safety regressions -----------------------------------
+const roundTripped = validateImport(JSON.parse(serialize(emote)));
+check('import round trip', roundTripped.frames.length === N && roundTripped.format === 'frl-emote');
+const invalidImport = JSON.parse(serialize(emote));
+invalidImport.frames[0][3] = 2;
+let importRejected = false;
+try { validateImport(invalidImport); } catch { importRejected = true; }
+check('invalid import direction rejected', importRejected);
+const safeTracked = assessTrackedSafety(tracked);
+check('ordinary tracked pose is not blocked', !safeTracked.blocked, safeTracked.status);
+const importedSafety = assessEmoteSafety(roundTripped);
+check('safe imported emote passes safety check', !importedSafety.blocked, importedSafety.status);
+
+// Upright hip sway is dance motion, not an automatic NSFW result.
+const twerk = trackedWith((fs) => {
+  fs.forEach((f, i) => {
+    const shift = Math.sin(i * 0.45) * 0.05;
+    for (const index of [11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 26]) {
+      f.world[index].x += shift;
+      f.img[index].x += shift;
+    }
+  });
+});
+const twerkSafety = assessTrackedSafety(twerk);
+check(
+  'twerk-like hip motion is allowed',
+  !twerkSafety.blocked && twerkSafety.twerkLike,
+  `${twerkSafety.status}, twerkLike=${twerkSafety.twerkLike}`
+);
+
+// A sustained horizontal, wide, hand-near-pelvis combination is a conservative
+// graphic-posture candidate. This is deliberately a pose heuristic, not an
+// image classifier or a definitive NSFW label.
+const graphicPose = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 1 }));
+const setPosePoint = (index, x, y) => { graphicPose[index] = { x, y, z: 0, visibility: 1 }; };
+setPosePoint(7, 0.78, 0.65); setPosePoint(8, 0.82, 0.65);
+setPosePoint(11, 0.75, 0.7); setPosePoint(12, 0.85, 0.7);
+setPosePoint(15, 0.46, 0.7); setPosePoint(19, 0.47, 0.7);
+setPosePoint(16, 0.54, 0.7); setPosePoint(20, 0.53, 0.7);
+setPosePoint(23, 0.45, 0.7); setPosePoint(24, 0.55, 0.7);
+setPosePoint(25, 0.35, 0.8); setPosePoint(26, 0.65, 0.8);
+setPosePoint(27, 0.25, 0.9); setPosePoint(28, 0.75, 0.9);
+const graphicSafety = analyzePoses(Array.from({ length: 20 }, () => graphicPose));
+check('sustained graphic posture is blocked', graphicSafety.blocked, graphicSafety.status);
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

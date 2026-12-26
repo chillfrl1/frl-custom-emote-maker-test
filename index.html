@@ -6,37 +6,58 @@
 <title>FRL Emote Maker</title>
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#9aa3a5;--fg:#16181b;--panel:#35383d;--ring:#f4f4f4;--red:#b31c02;color-scheme:light}
+:root{--bg:#9aa3a5;--fg:#16181b;--panel:#35383d;--ring:#f4f4f4;--red:#b31c02;--cyan:#70c5d4;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#1d2023;--fg:#f4f4f4;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:1rem}
-h1,button{font-family:Silkscreen,monospace;font-weight:400}
+main{max-width:38rem;margin:auto;padding:1rem}
+h1,h2,button{font-family:Silkscreen,monospace;font-weight:400}
+h1{margin-bottom:.25rem}h2{font-size:1.1rem;margin:.2rem 0 .8rem}
+p{margin:.45rem 0}
 section{background:var(--panel);color:var(--ring);border-radius:1rem;padding:1rem;margin:1rem 0}
+.drop{border:2px dashed var(--ring);border-radius:.8rem;padding:.8rem;margin-bottom:.8rem;transition:background .15s}
+.drop.drag{background:#ffffff18;outline:3px solid var(--cyan)}
+#file,#import{max-width:100%;font:inherit}
+#fileInfo{font-size:.9rem;opacity:.9}
 #stage{position:relative;width:100%}
 video{display:block;width:100%;max-height:50vh;background:#000}
 #overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#view{width:100%;aspect-ratio:1;touch-action:none;display:block}
+#view{width:100%;aspect-ratio:1;touch-action:none;display:block;background:#202428;border-radius:.6rem}
+.controls{display:flex;flex-wrap:wrap;gap:.25rem .75rem;align-items:center}
 label{display:inline-block;margin:.5rem .75rem 0 0}
 input[type=text],input[type=number]{width:7em;font:inherit}
-button{font-size:1rem;background:var(--panel);color:var(--ring);border:3px solid var(--ring);border-radius:2rem;padding:.7rem 1.4rem;margin-top:.75rem}
+select,input[type=range]{font:inherit;max-width:100%}
+button{font-size:1rem;background:var(--panel);color:var(--ring);border:3px solid var(--ring);border-radius:2rem;padding:.65rem 1.2rem;margin-top:.65rem;cursor:pointer}
 button.go{background:var(--red)}
-button:disabled{opacity:.4}
+button:disabled{opacity:.4;cursor:not-allowed}
 #bar{height:.5rem;background:var(--ring);border-radius:.25rem;overflow:hidden;margin-top:.75rem}
 #bar i{display:block;height:100%;width:0;background:var(--red)}
-#meta{font-size:.9rem;opacity:.85}
+#meta,#fileInfo,#importHelp{font-size:.9rem;opacity:.85}
+#safety{padding:.55rem .7rem;border-radius:.5rem;background:#ffffff12;font-size:.9rem}
+#safety.blocked{background:#b31c02;color:#fff}
+#safety.review{background:#8a5a00;color:#fff}
+.preview-controls{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.6rem}
+#scrub{width:100%;margin-top:.7rem}
+#time{font-variant-numeric:tabular-nums;font-size:.9rem}
+.small{font-size:.85rem;opacity:.85}
 </style>
 </head>
 <body>
 <main>
 <h1>FRL Emote Maker</h1>
-<p>Turn a video of one person into an emote file. Keep the whole body in view and the camera still. Your video stays on your device.</p>
+<p>Turn a video of one person into an emote, import an existing app emote, and preview the motion. Your video and emotes stay on your device.</p>
 <section>
-  <input type="file" id="file" accept="video/*" aria-label="Choose a video">
+  <h2>1 · Choose a video</h2>
+  <div class="drop" id="drop">
+    <input type="file" id="file" accept="video/*,.mp4,.webm,.mov,.m4v" aria-label="Choose or drop a video">
+    <p id="fileInfo">Choose a video or drag it here. MP4 (H.264) and WebM work best.</p>
+  </div>
   <div id="stage">
     <video id="video" muted playsinline preload="auto" hidden></video>
     <canvas id="overlay" hidden></canvas>
   </div>
-  <div>
+  <div class="controls">
     <label>Name <input type="text" id="name" value="MY EMOTE" maxlength="14"></label>
     <label>Start (s) <input type="number" id="start" value="0" min="0" step="0.1"></label>
     <label>Length (s) <input type="number" id="len" value="8" min="0.5" max="30" step="0.5"></label>
@@ -46,13 +67,28 @@ button:disabled{opacity:.4}
     <label><input type="checkbox" id="depth"> Estimate depth (experimental)</label>
   </div>
   <button class="go" id="run" disabled>Track motion</button>
+  <button id="cancel" hidden>Cancel tracking</button>
   <div id="bar" hidden><i></i></div>
-  <p id="status" role="status">Choose a video to start.</p>
+  <p id="status" role="status">Choose a video or import an emote to start.</p>
   <p id="meta"></p>
+  <p id="safety" role="status">Graphic-pose protection is on. Twerk and ordinary dance motion are allowed.</p>
 </section>
 <section>
-  <canvas id="view" width="600" height="600" aria-label="3D preview of the emote"></canvas>
-  <p>Drag to turn the preview.</p>
+  <h2>2 · Preview and import</h2>
+  <div class="controls">
+    <input type="file" id="import" accept=".json,.frlemote.json,application/json" aria-label="Import an emote JSON">
+    <span class="small">Import .frlemote.json (app format)</span>
+  </div>
+  <p id="importHelp">Native .frlw import is not available yet; this importer reads the app’s JSON format.</p>
+  <canvas id="view" width="600" height="600" aria-label="Animated Stig preview of the emote"></canvas>
+  <div class="preview-controls">
+    <button id="play" disabled>Play</button>
+    <label>View <select id="previewMode"><option value="stig">Stig character</option><option value="skeleton">Skeleton</option></select></label>
+    <label>Speed <select id="previewSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+    <span id="time">0.00 / 0.00 s</span>
+  </div>
+  <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Preview frame" disabled>
+  <p class="small">Drag the preview to turn it. Use Play/Pause and the slider to inspect any frame.</p>
   <button id="save" disabled>Download emote</button>
 </section>
 </main>

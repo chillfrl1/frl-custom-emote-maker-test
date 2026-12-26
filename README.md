@@ -1,10 +1,13 @@
 # FRL Emote Maker
 
-Turn a video of one person into an emote file for FR Legends.
+Turn a video of one person into an emote file for FR Legends, or import an existing
+`.frlemote.json` file and play it back.
 
-You pick a clip, the app tracks the body pose frame by frame in the browser, shows a
-3D preview, and downloads a `.frlemote.json` file. Nothing is uploaded — the video is
-processed entirely on your device.
+You pick or drop a clip, the app tracks the body pose frame by frame in the browser,
+shows an animated Stig-style character preview (with a skeleton view), and downloads
+a `.frlemote.json` file. Nothing is uploaded — the video is processed entirely on
+your device. Native `.frlw` import is not available yet; the importer reads the
+app-defined JSON format documented below.
 
 ## Run it
 
@@ -80,18 +83,27 @@ described above.
    are renormalised: single-frame detection spikes are removed, but fast real motion
    (an arm swinging 180° in a few frames) survives. A fixed angle threshold was tried
    first and rejected, because it froze exactly the fast motion that looks janky.
-5. `src/preview.js` draws the result as an orbitable stick figure on a 2D canvas, using
-   the bone lengths and body widths measured from your clip rather than fixed ones.
+5. `src/preview.js` draws an animated, clothed Stig-style character on a 2D canvas,
+   with a skeleton mode, play/pause, speed control, looping, and frame scrubbing.
+   Bone lengths and body widths still come from your clip rather than fixed ones.
+6. `src/import.js` validates and imports `.frlemote.json` files. Imported animations
+   use the same preview and safety checks as newly tracked ones.
+7. `src/safety.js` provides a conservative local graphic-pose check. It looks for a
+   sustained combination of folded/horizontal posture, a wide stance, and both hands
+   near the pelvis. Upright twerk-like hip movement is allowed by itself; this is a
+   heuristic, not a definitive image-based NSFW classifier.
 
-`npm test` now covers the jank cases too: a one-frame wrist spike, a fast arm swing, a
-degenerate joint, and the gap blending.
+The video picker supports drag-and-drop, local file-size checks, object-URL cleanup,
+and cancellation of an active tracking run. `npm test` covers the jank cases, import
+validation, safe imports, twerk-like motion, and graphic-posture blocking.
 
 The output format is documented in [`docs/emote-format.md`](docs/emote-format.md).
 
 ## Status
 
-**Web app: working.** Tracking, preview, loop/smoothing/mirroring and export are all
-implemented and the maths is covered by `npm test` with synthetic landmarks.
+**Web app: working.** Tracking, cancellation, local drag-and-drop video selection,
+JSON import/playback, Stig and skeleton previews, loop/smoothing/mirroring, safety
+checks, and export are implemented and covered by `npm test` with synthetic landmarks.
 
 **APK inspection: completed for the requested modpack.** The inspected copy matches
 the Drive file's size and MD5. It is IL2CPP, its asset headers report Unity
@@ -118,6 +130,10 @@ The APK and extracted assets are not committed to Git.
 
 ## Known limits
 
+- JSON import is supported; native `.frlw` import and an in-game importer are not
+  yet verified or implemented.
+- Graphic-pose protection is a conservative pose heuristic, not a foolproof
+  image classifier. It cannot guarantee detection of every explicit pose.
 - A still camera is assumed. If the camera moves, the hips drift.
 - Depth is not tracked. The "estimate depth" option infers it from apparent body size
   and is rough — off by default.

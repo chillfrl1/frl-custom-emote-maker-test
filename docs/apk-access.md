@@ -13,6 +13,20 @@ assets, and parsed them with UnityPy without executing APK code. The release cop
 size and MD5 match the requested Drive file's metadata; see
 [`frl-modding-notes.md`](frl-modding-notes.md) for the hashes and Drive link.
 
+The same APK is available as a public GitHub release asset:
+<https://github.com/chillfrl1/FRLAPK/releases/tag/0.4.9>. On a normal computer with
+the GitHub CLI, download it with:
+
+```bash
+gh release download 0.4.9 --repo chillfrl1/FRLAPK --pattern '*.apk' --dir ./apk
+```
+
+The sandbox can query the release metadata, but its redirect to GitHub's release
+asset host ends in `EOF`; this is a sandbox network restriction, not a missing APK.
+The Drive file is also publicly readable by link, but its 186,595,026-byte size is
+above the connector's 100 MiB inline limit. The hosted runner remains the route used
+for the reports in this repository.
+
 The APK and extracted Unity files were **not** added to Git. The raw reports are
 in the Git-ignored `google_drive/inspection/` directory, and the compact clip index
 is [`apk-clips.json`](apk-clips.json).

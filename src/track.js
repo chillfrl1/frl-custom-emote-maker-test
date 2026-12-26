@@ -43,21 +43,40 @@ export function loadLandmarker(onStatus = () => {}) {
   return landmarkerPromise;
 }
 
-const seek = (video, t) =>
+function cancellation() {
+  const error = new Error('Tracking cancelled.');
+  error.name = 'AbortError';
+  return error;
+}
+
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw cancellation();
+}
+
+const seek = (video, t, signal) =>
   new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(cancellation());
     if (video.readyState < 2) return reject(new Error('Video is not ready yet.'));
-    const done = () => {
+    const cleanup = () => {
       video.removeEventListener('seeked', done);
       video.removeEventListener('error', fail);
+      signal?.removeEventListener('abort', abort);
+    };
+    const done = () => {
+      cleanup();
       resolve();
     };
     const fail = () => {
-      video.removeEventListener('seeked', done);
-      video.removeEventListener('error', fail);
+      cleanup();
       reject(new Error('Could not read that part of the video.'));
+    };
+    const abort = () => {
+      cleanup();
+      reject(cancellation());
     };
     video.addEventListener('seeked', done, { once: true });
     video.addEventListener('error', fail, { once: true });
+    signal?.addEventListener('abort', abort, { once: true });
     video.currentTime = Math.min(Math.max(t, 0), Math.max(0, video.duration - 0.001));
   });
 
@@ -113,43 +132,62 @@ export function fillGaps(slots) {
  * Walk the clip and collect world + image landmarks, sampled at `fps`.
  *
  * @param {HTMLVideoElement} video
- * @param {{start:number, end:number}} opts
+ * @param {{start:number, end:number, signal?:AbortSignal}} opts
  * @param {(done:number,total:number,label:string)=>void} onProgress
- * @param {(landmarks:Array<{x:number,y:number,z:number,visibility:number}>)=>void} [onFrame]
- *        called with the image landmarks of each accepted frame, for a live overlay
+ * @param {(image:Array, world:Array)=>void} [onFrame]
+ *        called with image and world landmarks of each accepted frame
  */
-export async function track(video, { start, end }, onProgress, onFrame) {
-  const landmarker = await loadLandmarker();
+export async function track(video, { start, end, signal }, onProgress, onFrame) {
   const total = Math.max(1, Math.ceil((end - start) * FPS));
+  onProgress(0, total, 'Loading the tracker…');
+  const landmarker = await loadLandmarker((label) => onProgress(0, total, label));
+  throwIfAborted(signal);
   const slots = [];
 
   /** Keep a detection, or a hole that fillGaps() will blend later. */
   const accept = (result) => {
+    throwIfAborted(signal);
     const w = result?.worldLandmarks?.[0];
     const im = result?.landmarks?.[0];
     slots.push(w && im ? { w, im } : null);
-    if (im) onFrame?.(im);
+    if (im) onFrame?.(im, w);
   };
 
   if (video.requestVideoFrameCallback) {
-    await seek(video, start);
+    await seek(video, start, signal);
+    throwIfAborted(signal);
     await video.play();
     let ts = 0;
     let lastT = -1;
     await new Promise((resolve, reject) => {
       let id = 0;
-      const finish = () => {
+      let finished = false;
+      const cleanup = () => {
         video.pause();
         video.removeEventListener('ended', finish);
+        signal?.removeEventListener('abort', abort);
+        if (id && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(id);
+      };
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        cleanup();
         resolve();
       };
+      const fail = (error) => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        reject(error);
+      };
+      const abort = () => fail(cancellation());
+      signal?.addEventListener('abort', abort, { once: true });
       video.addEventListener('ended', finish, { once: true });
       const tick = (now, meta) => {
+        if (finished) return;
+        if (signal?.aborted) return fail(cancellation());
         const t = video.currentTime;
-        if (t >= end - 1e-4) {
-          finish();
-          return;
-        }
+        if (t >= end - 1e-4) return finish();
         // Sample at the output rate regardless of the display refresh rate.
         if (t - lastT < 1 / FPS - 1e-4) {
           id = video.requestVideoFrameCallback(tick);
@@ -160,10 +198,8 @@ export async function track(video, { start, end }, onProgress, onFrame) {
         ts = Math.max(ts + 1, stamp);
         try {
           accept(landmarker.detectForVideo(video, ts));
-        } catch (err) {
-          video.pause();
-          video.removeEventListener('ended', finish);
-          reject(err);
+        } catch (error) {
+          fail(error);
           return;
         }
         const done = Math.round((t - start) * FPS);
@@ -172,13 +208,14 @@ export async function track(video, { start, end }, onProgress, onFrame) {
       };
       id = video.requestVideoFrameCallback(tick);
     });
+    throwIfAborted(signal);
   } else {
-    await video.play();
     video.pause();
     let ts = 0;
     for (let i = 0; i < total; i++) {
-      await seek(video, start + i / FPS + 0.001);
-      ts += 33;
+      throwIfAborted(signal);
+      await seek(video, start + i / FPS + 0.001, signal);
+      ts += 1000 / FPS;
       accept(landmarker.detectForVideo(video, ts));
       onProgress(i + 1, total, `Tracking frame ${i + 1} of ${total}`);
     }
