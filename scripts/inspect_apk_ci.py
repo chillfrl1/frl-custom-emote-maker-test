@@ -283,6 +283,9 @@ def main() -> int:
         temp_path = Path(temp)
         infos = [info for info in archive.infolist() if not info.is_dir()]
         report["entry_count"] = len(infos)
+        report["all_entries"] = [
+            {"path": info.filename, "size": info.file_size} for info in infos
+        ]
 
         managed = [
             info for info in infos
@@ -357,6 +360,28 @@ def main() -> int:
                 unity_report["errors"].append(
                     f"{info.filename}: {type(exc).__name__}: {exc}"
                 )
+
+        external_paths = sorted({
+            ref.get("external_path", "")
+            for asset in unity_report["assets"]
+            for component in asset["animation_components"]
+            for ref in component["references"]
+            if ref.get("external_path")
+        })
+        report["animation_external_files"] = []
+        for external_path in external_paths:
+            external_norm = normalized(external_path)
+            external_base = external_norm.rsplit("/", 1)[-1]
+            matches = [
+                info.filename for info in infos
+                if normalized(info.filename) == external_norm
+                or normalized(info.filename).endswith("/" + external_norm)
+                or normalized(info.filename).rsplit("/", 1)[-1] == external_base
+            ]
+            report["animation_external_files"].append({
+                "path": external_path,
+                "matches": matches,
+            })
 
     output = Path("docs/apk-inspection.json")
     output.parent.mkdir(parents=True, exist_ok=True)
