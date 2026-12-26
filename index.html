@@ -19,6 +19,9 @@ input[type=text],input[type=number]{width:7em;font:inherit}
 button{font-size:1rem;background:var(--panel);color:var(--ring);border:3px solid var(--ring);border-radius:2rem;padding:.7rem 1.4rem;margin-top:.75rem}
 button.go{background:var(--red)}
 button:disabled{opacity:.4}
+#bar{height:.5rem;background:var(--ring);border-radius:.25rem;overflow:hidden;margin-top:.75rem}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+#meta{font-size:.9rem;opacity:.85}
 </style>
 </head>
 <body>
@@ -35,9 +38,12 @@ button:disabled{opacity:.4}
     <label>Smoothing <input type="range" id="sm" min="0" max="0.85" step="0.05" value="0.5"></label>
     <label><input type="checkbox" id="mirror"> Video is mirrored</label>
     <label><input type="checkbox" id="loop" checked> Loop</label>
+    <label><input type="checkbox" id="depth"> Estimate depth (experimental)</label>
   </div>
   <button class="go" id="run" disabled>Track motion</button>
+  <div id="bar" hidden><i></i></div>
   <p id="status" role="status">Choose a video to start.</p>
+  <p id="meta"></p>
 </section>
 <section>
   <canvas id="view" width="600" height="600" aria-label="3D preview of the emote"></canvas>
@@ -45,136 +51,6 @@ button:disabled{opacity:.4}
   <button id="save" disabled>Download emote</button>
 </section>
 </main>
-<script type="module">
-const CDN="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
-const $=id=>document.getElementById(id), video=$("video"), FPS=30;
-const say=s=>$("status").textContent=s;
-// [bone, from, to] as MediaPipe points; -1 mid hips, -2 mid shoulders, -3 mid ears
-const BONES=[["spine",-1,-2],["neck",-2,-3],
-  ["upper_arm_L",11,13],["forearm_L",13,15],["hand_L",15,19],
-  ["upper_arm_R",12,14],["forearm_R",14,16],["hand_R",16,20],
-  ["thigh_L",23,25],["shin_L",25,27],["foot_L",27,31],
-  ["thigh_R",24,26],["shin_R",26,28],["foot_R",28,32]];
-const AXES=[["hips_right",23,24],["chest_right",11,12],["head_right",7,8]];
-let model, clock=0, emote=null, yaw=0, lastX=0;
-
-const sub=(a,b)=>[a.x-b.x,a.y-b.y,a.z-b.z];
-const len=v=>Math.hypot(...v)||1;
-const unit=v=>v.map(c=>c/len(v));
-const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2});
-const pt=(L,i)=>i===-1?mid(L[23],L[24]):i===-2?mid(L[11],L[12]):i===-3?mid(L[7],L[8]):L[i];
-const flip=(L,img)=>L.map((_,i)=>{const p=L[i<7?i:i%2?i+1:i-1];return{x:img?1-p.x:-p.x,y:p.y,z:p.z}});
-
-// forward then backward, so smoothing adds no delay
-function smooth(list,a){
-  const pass=l=>l.reduce((out,L)=>{const q=out.at(-1);
-    out.push(q?L.map((p,i)=>({x:p.x+(q[i].x-p.x)*a,y:p.y+(q[i].y-p.y)*a,z:p.z+(q[i].z-p.z)*a})):L);
-    return out},[]);
-  return pass(pass(list).reverse()).reverse();
-}
-
-$("file").onchange=e=>{
-  const f=e.target.files[0]; if(!f)return;
-  video.onloadedmetadata=()=>{$("run").disabled=false;say("Ready. Pick the part you want, then track it.")};
-  video.onerror=()=>say("This video can’t be read here. Save it as an MP4 (H.264) and try again.");
-  video.src=URL.createObjectURL(f); video.hidden=false;
-};
-const seek=t=>new Promise(r=>{video.onseeked=r;video.currentTime=t});
-
-async function track(){
-  if(!model){
-    say("Loading the tracker…");
-    const {FilesetResolver,PoseLandmarker}=await import(CDN+"/vision_bundle.mjs");
-    const files=await FilesetResolver.forVisionTasks(CDN+"/wasm");
-    model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:"VIDEO",numPoses:1});
-  }
-  await video.play(); video.pause();
-  const start=+$("start").value, end=Math.min(video.duration,start+Math.min(30,+$("len").value));
-  const world=[], img=[]; let missed=0;
-  for(let i=0;start+i/FPS<end;i++){
-    await seek(start+i/FPS+0.001);
-    const r=model.detectForVideo(video,clock+=33);
-    if(r.worldLandmarks[0]){world.push(r.worldLandmarks[0]);img.push(r.landmarks[0])}
-    else if(world.length){world.push(world.at(-1));img.push(img.at(-1));missed++}
-    say(`Tracking frame ${i+1} of ${Math.ceil((end-start)*FPS)}`);
-  }
-  if(!world.length)throw Error("No person found. Use a clip that shows the whole body.");
-  build(world,img);
-  say(`Done: ${emote.frames.length} frames${missed?`, ${missed} with nobody found`:""}.`);
-}
-
-function build(world,img){
-  const W=video.videoWidth, H=video.videoHeight, a=+$("sm").value;
-  if($("mirror").checked){world=world.map(L=>flip(L));img=img.map(L=>flip(L,true))}
-  world=smooth(world,a); img=smooth(img,a);
-  const median=l=>[...l].sort((x,y)=>x-y)[l.length>>1];
-  const px=(L,i)=>{const p=pt(L,i);return{x:p.x*W,y:p.y*H,z:0}};
-  // metres per pixel and leg length, assuming the camera stays still
-  const scale=median(world.map((L,k)=>len(sub(pt(L,-2),pt(L,-1)))/len(sub(px(img[k],-2),px(img[k],-1)))));
-  const leg=median(world.map(L=>len(sub(L[25],L[23]))+len(sub(L[27],L[25]))));
-  const lows=img.map(L=>Math.max(...L.map(p=>p.y*H))).sort((x,y)=>x-y);
-  const floor=lows[Math.floor(lows.length*0.9)], x0=px(img[0],-1).x;
-  const frames=world.map((L,k)=>{
-    const hip=px(img[k],-1);
-    const dir=([,from,to])=>unit(sub(pt(L,to),pt(L,from))).map(c=>-c);
-    return [(x0-hip.x)*scale/leg,(floor-hip.y)*scale/leg,0,...BONES.flatMap(dir),...AXES.flatMap(dir)];
-  });
-  if($("loop").checked){
-    const n=Math.min(10,frames.length>>2);
-    for(let k=0;k<n;k++){const f=frames[frames.length-n+k], w=(k+1)/(n+1);
-      f.forEach((v,i)=>f[i]=v+(frames[0][i]-v)*w)}
-  }
-  for(const f of frames){
-    for(let j=3;j<f.length;j+=3)f.splice(j,3,...unit(f.slice(j,j+3)));
-    f.forEach((v,i)=>f[i]=+v.toFixed(3));
-  }
-  emote={format:"frl-emote",version:1,name:$("name").value.toUpperCase(),fps:FPS,loop:$("loop").checked,
-    rig:"STIG_NO1",space:"x right, y up, z forward; first 3 numbers = hips position in leg lengths",
-    bones:BONES.map(b=>b[0]),axes:AXES.map(b=>b[0]),frames};
-}
-
-$("run").onclick=async()=>{
-  $("run").disabled=true; $("save").disabled=true;
-  try{await track();$("save").disabled=false}
-  catch(e){say(e.message||"Tracking failed. Check your connection, reload and try again.")}
-  $("run").disabled=false;
-};
-$("save").onclick=()=>{
-  const link=document.createElement("a");
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(emote)],{type:"application/json"}));
-  link.download=emote.name.replace(/[^A-Z0-9]+/g,"_")+".frlemote.json"; link.click();
-};
-
-const cv=$("view"), g=cv.getContext("2d");
-cv.onpointerdown=e=>lastX=e.clientX;
-cv.onpointermove=e=>{if(e.buttons){yaw+=(e.clientX-lastX)*0.01;lastX=e.clientX}};
-function draw(t){
-  requestAnimationFrame(draw);
-  g.clearRect(0,0,600,600);
-  g.fillStyle="#f4f4f4"; g.fillRect(60,545,480,2);
-  if(!emote)return;
-  const f=emote.frames[Math.floor(t/1000*FPS)%emote.frames.length];
-  const v=i=>f.slice(3+3*i,6+3*i), axis=i=>v(BONES.length+i);
-  const add=(p,d,s)=>p.map((c,j)=>c+d[j]*s);
-  const hip=[f[0],f[1],0], top=add(hip,v(0),.65);
-  const proj=p=>{const x=p[0]*Math.cos(yaw)-p[2]*Math.sin(yaw), z=p[0]*Math.sin(yaw)+p[2]*Math.cos(yaw);
-    return [300-x*190, 545-p[1]*190+z*38]};
-  const chain=(p,ids,lengths)=>ids.reduce((c,id,k)=>[...c,add(c.at(-1),v(id),lengths[k])],[p]);
-  const sL=add(top,axis(1),-.22), sR=add(top,axis(1),.22), hL=add(hip,axis(0),-.13), hR=add(hip,axis(0),.13);
-  const arm=[.35,.32,.12], leg=[.5,.5,.15];
-  const paths=[[hip,top],[sL,sR],[hL,hR],chain(sL,[2,3,4],arm),chain(sR,[5,6,7],arm),
-    chain(hL,[8,9,10],leg),chain(hR,[11,12,13],leg)];
-  g.lineCap=g.lineJoin="round";
-  for(const [width,color] of [[26,"#000"],[20,"#a9adb0"]])for(const path of paths){
-    g.lineWidth=width; g.strokeStyle=color; g.beginPath();
-    path.forEach((p,i)=>g[i?"lineTo":"moveTo"](...proj(p))); g.stroke();
-  }
-  const [x,y]=proj(add(top,v(1),.3));
-  g.fillStyle="#a9adb0"; g.strokeStyle="#000"; g.lineWidth=3;
-  g.beginPath(); g.roundRect(x-30,y-34,60,68,24); g.fill(); g.stroke();
-}
-requestAnimationFrame(draw);
-</script>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>

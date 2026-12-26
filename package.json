@@ -1,0 +1,16 @@
+{
+  "name": "frl-custom-emote-maker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Turn a video of one person into an FR Legends style emote file.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node scripts/selftest.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.4.8"
+  }
+}
