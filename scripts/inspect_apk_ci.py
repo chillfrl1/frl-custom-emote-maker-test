@@ -239,7 +239,9 @@ def clip_summary(data):
     return result
 
 
-def inspect_unity(asset_path: Path, archive_name: str, typetree_generator=None):
+def inspect_unity(
+    asset_path: Path, archive_name: str, typetree_generator=None, dependency_path=None
+):
     import UnityPy
 
     result = {
@@ -257,6 +259,15 @@ def inspect_unity(asset_path: Path, archive_name: str, typetree_generator=None):
     try:
         environment = UnityPy.load(str(asset_path))
         environment.typetree_generator = typetree_generator
+        if dependency_path is not None:
+            # MonoScript references in scenes point to this external file.
+            # Load it as a dependency so it is available for PPtr resolution
+            # without adding its objects to this asset's report.
+            environment.load_file(
+                str(dependency_path),
+                name="globalgamemanagers.assets",
+                is_dependency=True,
+            )
     except Exception as exc:
         result["errors"].append(f"load: {type(exc).__name__}: {exc}")
         return result
@@ -399,6 +410,7 @@ def main() -> int:
         "apk": apk_identity,
         "assets": [],
         "errors": [],
+        "il2cpp_type_metadata": {"loaded": False},
     }
 
     with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory(prefix="frl-unity-") as temp:
@@ -523,9 +535,16 @@ def main() -> int:
             unity_version = sorted(versions)[-1] if versions else "2022.3.62f3"
             typetree_generator = TypeTreeGenerator(unity_version)
             typetree_generator.load_il2cpp(libil2cpp_bytes, metadata_bytes)
+            loaded_assemblies = typetree_generator.get_loaded_dll_names()
+            unity_report["il2cpp_type_metadata"] = {
+                "loaded": True,
+                "unity_version": unity_version,
+                "assembly_count": len(loaded_assemblies),
+                "assemblies": loaded_assemblies,
+            }
             print(
                 f"Loaded IL2CPP type metadata for {unity_version}: "
-                f"{len(typetree_generator.get_loaded_dll_names())} assemblies",
+                f"{len(loaded_assemblies)} assemblies",
                 flush=True,
             )
         except Exception as exc:
@@ -533,6 +552,28 @@ def main() -> int:
                 f"IL2CPP type metadata: {type(exc).__name__}: {exc}"
             )
             print(f"Could not load IL2CPP type metadata: {exc}", flush=True)
+
+        # Scenes refer to MonoScripts in globalgamemanagers.assets. UnityPy
+        # needs that file in the same environment to generate their fields.
+        # Concatenate split parts once and reuse the resulting dependency for
+        # every scene instead of copying it into thousands of directories.
+        global_dependency_path = None
+        global_asset = next(
+            (
+                asset for asset in unity_assets
+                if normalized(asset["name"]).endswith("globalgamemanagers.assets")
+            ),
+            None,
+        )
+        if global_asset is not None:
+            dependency_dir = temp_path / "global-dependency"
+            dependency_dir.mkdir()
+            global_dependency_path = dependency_dir / "globalgamemanagers.assets"
+            with global_dependency_path.open("wb") as target:
+                for part in global_asset["parts"]:
+                    with archive.open(part) as source:
+                        shutil.copyfileobj(source, target, length=1024 * 1024)
+            print(f"Prepared globalgamemanagers dependency: {global_dependency_path}", flush=True)
 
         for index, asset in enumerate(unity_assets):
             group_dir = temp_path / f"{index:03d}"
@@ -550,8 +591,17 @@ def main() -> int:
                     info = asset["parts"][0]
                     with archive.open(info) as source, destination.open("wb") as target:
                         shutil.copyfileobj(source, target, length=1024 * 1024)
+                dependency_path = (
+                    global_dependency_path
+                    if global_dependency_path is not None
+                    and not normalized(asset["name"]).endswith("globalgamemanagers.assets")
+                    else None
+                )
                 finding = inspect_unity(
-                    destination, asset["name"], typetree_generator=typetree_generator
+                    destination,
+                    asset["name"],
+                    typetree_generator=typetree_generator,
+                    dependency_path=dependency_path,
                 )
                 if len(finding["errors"]) > 20:
                     finding["error_count"] = len(finding["errors"])
