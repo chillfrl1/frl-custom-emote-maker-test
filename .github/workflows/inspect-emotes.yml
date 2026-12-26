@@ -100,7 +100,16 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/apk-inspection.json docs/apk-unity-report.json docs/native-libmain.*
+          ls -lh docs/native-libmain* || true
+          git status --short
+          git add docs/apk-inspection.json docs/apk-unity-report.json
+          git add -f docs/native-libmain.*
+          if [ -f docs/native-libmain-analysis.json ]; then
+            git add -f docs/native-libmain-analysis.json
+          else
+            echo 'Native analysis report was not created.'
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo 'Inspection reports are unchanged; nothing to commit.'
             exit 0
