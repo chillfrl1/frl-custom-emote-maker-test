@@ -174,6 +174,49 @@ def string_values(value, depth=0):
     return []
 
 
+def normalize_monobehaviour_node(node, unity_version):
+    """Use Unity's MonoBehaviour header alignment with generated fields."""
+    if node is None:
+        return None
+    from UnityPy.enums.ClassIDType import ClassIDType
+    from UnityPy.helpers.Tpk import get_typetree_node
+    from UnityPy.helpers.TypeTreeNode import TypeTreeNode
+    from UnityPy.helpers.UnityVersion import UnityVersion
+
+    class_node = get_typetree_node(ClassIDType.MonoBehaviour, unity_version)
+    children = list(node.m_Children)
+    name_index = next(
+        (index for index, child in enumerate(children) if child.m_Name == "m_Name"),
+        None,
+    )
+    class_name_index = next(
+        (
+            index for index, child in enumerate(class_node.m_Children)
+            if child.m_Name == "m_Name"
+        ),
+        None,
+    )
+    if name_index is None or class_name_index is None:
+        return node
+    children = (
+        list(class_node.m_Children[: class_name_index + 1])
+        + children[name_index + 1 :]
+    )
+    return TypeTreeNode(
+        m_Level=node.m_Level,
+        m_Type=node.m_Type,
+        m_Name=node.m_Name,
+        m_ByteSize=node.m_ByteSize,
+        m_Version=node.m_Version,
+        m_Children=children,
+        m_TypeFlags=node.m_TypeFlags,
+        m_VariableCount=node.m_VariableCount,
+        m_Index=node.m_Index,
+        m_MetaFlag=node.m_MetaFlag,
+        m_RefTypeHash=node.m_RefTypeHash,
+    )
+
+
 def keyframe_data(curve):
     animation_curve = getattr(curve, "curve", None)
     keys = getattr(animation_curve, "m_Curve", None)
@@ -533,12 +576,32 @@ def main() -> int:
             with archive.open(metadata_info) as source:
                 metadata_bytes = source.read()
             unity_version = sorted(versions)[-1] if versions else "2022.3.62f3"
-            typetree_generator = TypeTreeGenerator(unity_version)
+            # AssetStudio emits Unity-compatible vector nodes for this APK;
+            # the default AssetsTools backend fails while dumping IL2CPP nodes.
+            typetree_generator = TypeTreeGenerator(
+                unity_version, generator="AssetStudio"
+            )
             typetree_generator.load_il2cpp(libil2cpp_bytes, metadata_bytes)
+            from UnityPy.helpers import TypeTreeHelper
+            from UnityPy.helpers.UnityVersion import UnityVersion
+
+            TypeTreeHelper.read_typetree_boost = None
+            original_get_nodes_up = typetree_generator.get_nodes_up
+            parsed_unity_version = UnityVersion.from_str(unity_version)
+
+            def get_nodes_up(assembly, fullname):
+                return normalize_monobehaviour_node(
+                    original_get_nodes_up(assembly, fullname),
+                    parsed_unity_version,
+                )
+
+            typetree_generator.get_nodes_up = get_nodes_up
             loaded_assemblies = typetree_generator.get_loaded_dll_names()
             unity_report["il2cpp_type_metadata"] = {
                 "loaded": True,
                 "unity_version": unity_version,
+                "backend": "AssetStudio",
+                "reader": "pure Python",
                 "assembly_count": len(loaded_assemblies),
                 "assemblies": loaded_assemblies,
             }
