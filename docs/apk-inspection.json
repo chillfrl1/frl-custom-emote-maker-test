@@ -27774,11 +27774,414 @@
     }
   ],
   "interesting_entry_count": 76,
-  "method": "ZIP central-directory and Unity object inspection; APK code was not executed",
+  "method": "ZIP central-directory, raw-string and Unity object inspection; APK code was not executed",
   "mono": {
     "assembly_csharp": [],
     "managed_dll_count": 0
   },
+  "raw_scan_errors": [],
+  "raw_text_match_count": 57,
+  "raw_text_matches": [
+    {
+      "context": "png\u0000\u0003.ps\u0000\n.reverse()\u0000\u0007.secure\u0000\u0004.smf\u0000\u0004.sw.\u0000\u0005.temp\u0000\u0005.tmmp\u0000\u0003.ts\u0000\u000f.v2.playerprefs\u0000\u0006.value\u0000\u0004.vtt\u0000\u0004.wav\u0000\u0005.wave\u0000\u0005.webm\u0000\u0005.webp\u0000\u0007.webvtt\u0000\u000e.withPadChar('\u0000\u0004.xml\u0000\u0001/\u0000\t/ by zero\u0000\u0002//\u0000.//pagead2.googlesyndication.com/pagead/gen_204\u0000\u0012/1758913286824.dex\u0000\u0012/1758913286824.tmp\u0000\r/Interstitial\u0000\t/Rewarded\u0000\u0014/UnityAdsWebApp.html\u0000",
+      "encoding": "utf-8",
+      "offset": 2007686,
+      "path": "classes2.dex",
+      "term": "wave"
+    },
+    {
+      "context": "e Collection spec\u0000=New JS engine is loaded, marking previous one as destroyable.\u0000\fNew Romantic\u0000\bNew Wave\u0000-New keys are already disallowed for key type \u0000\u0006NewApi\u0000\u0016NewInstanceSchema.java\u0000\u001aNewInstanceSchemaLite.java\u0000\u0017NewInstanceSchemas.java\u0000\u000fNextStartupTime\u0000\u0004Ng==\u0000\u0006No .so\u0000<No APK Signature Scheme block in AP",
+      "encoding": "utf-8",
+      "offset": 2856439,
+      "path": "classes2.dex",
+      "term": "Wave"
+    },
+    {
+      "context": "nse != null\u0000\u0003.ps\u0000\n.reverse()\u0000\u0007.secure\u0000\u0004.smf\u0000\u0004.sw.\u0000\u0003.ts\u0000\u0004.ttf\u0000\b.ttf.tmp\u0000\u0004.uid\u0000\u0007.v3.exo\u0000\u0004.vtt\u0000\u0004.wav\u0000\u0005.wave\u0000\u0005.webm\u0000\u0007.webvtt\u0000\u0001/\u0000\u0004/...\u0000\u0002//\u0000\ufffd\u0005/9j/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e",
+      "encoding": "utf-8",
+      "offset": 1373423,
+      "path": "classes3.dex",
+      "term": "wave"
+    },
+    {
+      "context": "\u0000\u0013Neue Deutsche Welle\u0000\u0003New\u0000\u0007New Age\u0000+New Collection violated the Collection spec\u0000\fNew Romantic\u0000\bNew Wave\u0000,New binding started when previous not ended!\u0000\u0006NewApi\u0000\u001cNewFalseClickTrackingEnabled\u0000\u0013NinePatch(imageUrl=\u0000\bNjAxTFY=\u0000\bNjAyTFY=\u00002No OpenSSLSocketImpl superclass of socket of type \u0000\u000fNo System TLS: \u0000\u0017No T",
+      "encoding": "utf-8",
+      "offset": 1693219,
+      "path": "classes3.dex",
+      "term": "Wave"
+    },
+    {
+      "context": "/ tap)       \u0000Song too short to analyze           \u0000Couldn't read song (unsupported format?)   \u0000RIFF\u0000WAVE\u0000fmt \u0000data\u0000android/media/MediaExtractor\u0000android/media/MediaCodec\u0000android/media/MediaFormat\u0000android/media/MediaCodec$BufferInfo\u0000getTrackCount\u0000getTrackFormat\u0000(I)Landroid/media/MediaFormat;\u0000selectTrack\u0000r",
+      "encoding": "utf-8",
+      "offset": 2527899,
+      "path": "lib/arm64-v8a/Irukandji.so",
+      "term": "WAVE"
+    },
+    {
+      "context": " shown %d | speed %.0f km/h       \u0000Solid\u0000Breathing\u0000Heartbeat Pulse\u0000Strobe\u0000Chase Around\u0000Knight Rider\u0000Wave Flow\u0000Alternate Left-Right\u0000Alternate Front-Rear\u0000Ripple Front > Rear\u0000Police\u0000Double Flash\u0000Triple Flash\u0000Neon Flicker\u0000Sparkle\u0000EDM Kick\u0000SOS\u0000Dual Chase\u0000Fill Up\u0000Custom (Studio Slot)\u0000Supernova Burst\u0000Vario Bra",
+      "encoding": "utf-8",
+      "offset": 2579728,
+      "path": "lib/arm64-v8a/Irukandji.so",
+      "term": "Wave"
+    },
+    {
+      "context": "col_whitelist, e->value))\u0000Protocol '%s' on blacklist '%s'!\n\u0000subfile\u0000disc\u0000COM\u0000TCO\u0000TYE\u0000Jazz\u0000House\u0000New Wave\u0000Lo-Fi\u0000Acid Jazz\u0000Chorus\u0000Porn Groove\u0000Breakbeat\u0000EBM\u0000type:'%s' parent:'%s' sz: %ld %ld %ld\n\u0000track[%u].edit_count = %i\n\u0000[aax] mismatch in checksums!\n\u0000Cannot allocate index ranges buffer\n\u0000<GSpherical:Stere",
+      "encoding": "utf-8",
+      "offset": 546690,
+      "path": "lib/arm64-v8a/libAdvertyUnityPlugin.so",
+      "term": "Wave"
+    },
+    {
+      "context": "\u0000\u0000\u0000\u0000tref\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000tmcd\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000chap\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000trex\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000trun\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000udta\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000wave\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000esds\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000dac3\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000dec3\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000ddts\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000wide\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000wfex\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000cmov\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000chan\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000dvc1\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000sgpd\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000sbgp\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000hvcC\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+      "encoding": "utf-8",
+      "offset": 5815632,
+      "path": "lib/arm64-v8a/libAdvertyUnityPlugin.so",
+      "term": "wave"
+    },
+    {
+      "context": "%d, %dx%d, livery %s)\u0000players\u0000SL_IID_ANDROIDSIMPLEBUFFERQUEUE\u0000mime\u0000channel-count\u0000BENCH\u0000SOFA\u0000BICYCLE\u0000FLAIR\u0000FOOTWORK\u0000<position>k__BackingField\u0000PlaybackManager.Record\u0000FRL TRACK REPLAY\u0000wb\u0000walk: replay: saved, ours %s (%d samples, %d of the others', %d pieces, our car %d, %d others' cars)\u0000the eye is gone\u0000Canv",
+      "encoding": "utf-8",
+      "offset": 21099,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "FLAIR"
+    },
+    {
+      "context": "x%d, livery %s)\u0000players\u0000SL_IID_ANDROIDSIMPLEBUFFERQUEUE\u0000mime\u0000channel-count\u0000BENCH\u0000SOFA\u0000BICYCLE\u0000FLAIR\u0000FOOTWORK\u0000<position>k__BackingField\u0000PlaybackManager.Record\u0000FRL TRACK REPLAY\u0000wb\u0000walk: replay: saved, ours %s (%d samples, %d of the others', %d pieces, our car %d, %d others' cars)\u0000the eye is gone\u0000CanvasGroup\u0000F",
+      "encoding": "utf-8",
+      "offset": 21105,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "FOOTWORK"
+    },
+    {
+      "context": "samples, %d of the others', %d pieces, our car %d, %d others' cars)\u0000the eye is gone\u0000CanvasGroup\u0000FRL EMOTE\u0000in a room\u0000voice: the microphone would not open\u0000bench\u0000elf: delayed destroy, load_bias %p\u0000shadowhook version 2.0.1\u0000%s: shadowhook init(default_mode: %s, debuggable: %s), init-errno: %d, real-init: %s\u0000F",
+      "encoding": "utf-8",
+      "offset": 21316,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "ex\u0000SL_IID_PLAY\u0000walk: the GP bikes' pictures did not inflate\u0000EDIT \u00b7 CHAIR\u0000EDIT \u00b7 BALL\u0000EDIT \u00b7 TREE\u0000WAVE\u0000cars\u0000walk: replay: room: lobby %d room %d udp %d players %d me %llx\u0000%s/%s.frlw\u0000STIG_NO1/Controller_Body/spine/chest\u0000SetInt\u0000Scenes/UI/\u0000set_richText\u0000AMediaCodec_createDecoderByType\u0000FRL 64-bit: walk: pu",
+      "encoding": "utf-8",
+      "offset": 22036,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "mat\u0000walk: the board's shader: %s\u0000dirt bike (YZ450F)\u0000missing\u0000FindObjectsOfType\u0000walk: in\u0000Room\u0000get_Ins\u0000BACKFLIP\u0000PlaybackManager.Seek\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_L/upper_arm_L/forearm_L/hand_L\u0000FRL 64-bit: walk: track building is off (a call is missing)\u0000SceneManager\u0000/head/\u0000FRL JUMP\u0000FRL TRACK GU",
+      "encoding": "utf-8",
+      "offset": 26810,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "BACKFLIP"
+    },
+    {
+      "context": "\u0000AddSkidMark\u0000FRL TRACK\u0000slCreateEngine\u0000audio/amr-wb\u0000FreeRunOnline.__SwitchToDrive\u0000PUSH\u0000EDIT \u00b7 CRATE\u0000GANGNAM\u0000KIPUP\u0000FRL MOTO R\u0000STIG_NO1\u0000STIG_NO1/Controller_Body/spine/chest/neck\u0000off\u0000FRL EYE\u0000androidRecordingPreset\u0000FRL BUBBLE TEXT\u0000FRL 64-bit: walk: only %d of %d bones\u0000walk: strike %d on the parked motorcycle (",
+      "encoding": "utf-8",
+      "offset": 29566,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "GANGNAM"
+    },
+    {
+      "context": "d %ld %ld (%d pieces)\u0000OpenURL\u0000walk: the badge tapped\u0000FOV\u0000ROTATE\u0000SAVE TRACK\u0000EDIT \u00b7 BOTTLE\u0000SUPERMOTO\u0000CLAP\u0000<head>k__BackingField\u0000the game's\u0000walk: loop %d: inflate FAILED\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_R/upper_arm_R\u0000STIG_NO1/Controller_Body/spine/thigh_L/shin_L/foot_L\u0000set_mass\u0000voice: off (Mo",
+      "encoding": "utf-8",
+      "offset": 30300,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "CLAP"
+    },
+    {
+      "context": "m names is not here (%d)\u0000walk: the badge did not inflate\u0000BUILD\u0000COPY CODE\u0000EDIT \u00b7 TYRES\u0000MIC\u0000#88 TEAL\u0000HEAD SPIN\u0000STIG_NO1/Controller_Body/spine/thigh_L\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_L\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_R/upper_arm_R/forearm_R/hand_R/Bone\u0000RecalculateBounds\u0000MeshCollider",
+      "encoding": "utf-8",
+      "offset": 35955,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "HEAD SPIN"
+    },
+    {
+      "context": "\u0000DamagePart\u0000get_IsDroped\u0000walk: the badge's chat look-up %s\u0000ChatCanvas/holder/Button\u0000FRL GET OUT\u0000FRL EMOTE SLOT\u0000Animator\u0000FRL FOV\u0000walk: track: cannot write %s\u0000a landing\u0000_ZN7android14AndroidRuntime5startEPKcRKNS_6VectorINS_7String8EEEb\u0000|%lx-%lx\u0000__dl__ZN6soinfo17call_constructorsEv\u0000no\u0000shadowhook: %s(%p, %p, ",
+      "encoding": "utf-8",
+      "offset": 36375,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "hest\u0000<Length>k__BackingField\u0000voice: %llx talks (AMR%s decoder %s)\u0000EDIT \u00b7 FLAG\u0000SPORT BIKE\u0000#44 GREEN\u0000TWERK\u0000RUNNING MAN\u0000ARM WAVE\u0000FRL 64-bit: walk: replay %d/3 hooked, saved replays %d/3\u0000walk online: a room player's motorcycle model made (kind %d, %s)\u0000set_renderQueue\u0000a scene loads\u0000Scenes/ui/\u0000get_Actived\u0000nam",
+      "encoding": "utf-8",
+      "offset": 38967,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "TWERK"
+    },
+    {
+      "context": "Length>k__BackingField\u0000voice: %llx talks (AMR%s decoder %s)\u0000EDIT \u00b7 FLAG\u0000SPORT BIKE\u0000#44 GREEN\u0000TWERK\u0000RUNNING MAN\u0000ARM WAVE\u0000FRL 64-bit: walk: replay %d/3 hooked, saved replays %d/3\u0000walk online: a room player's motorcycle model made (kind %d, %s)\u0000set_renderQueue\u0000a scene loads\u0000Scenes/ui/\u0000get_Actived\u0000name\u0000set_enable",
+      "encoding": "utf-8",
+      "offset": 38973,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "RUNNING MAN"
+    },
+    {
+      "context": "ckingField\u0000voice: %llx talks (AMR%s decoder %s)\u0000EDIT \u00b7 FLAG\u0000SPORT BIKE\u0000#44 GREEN\u0000TWERK\u0000RUNNING MAN\u0000ARM WAVE\u0000FRL 64-bit: walk: replay %d/3 hooked, saved replays %d/3\u0000walk online: a room player's motorcycle model made (kind %d, %s)\u0000set_renderQueue\u0000a scene loads\u0000Scenes/ui/\u0000get_Actived\u0000name\u0000set_enableWordWrapp",
+      "encoding": "utf-8",
+      "offset": 38985,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "ARM WAVE"
+    },
+    {
+      "context": "k: get in: no seat found, driver left where it is\u0000FreeRunOnline.__SwitchToWatch\u0000FLAG\u0000EDIT \u00b7 STAIRS\u0000LAUGH\u0000walk: replay: saved, ours not written\u0000Vector3\u0000set_angularDrag\u0000GetActiveScene\u0000AMediaCodec_configure\u0000Drop\u0000FRL 64-bit: walk: lap gates %d/1 hooked\u0000ready\u0000tapped\u0000walk: the eye hides (%d groups, %d could n",
+      "encoding": "utf-8",
+      "offset": 41773,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "LAUGH"
+    },
+    {
+      "context": "e (livery %d, #%s)\u0000upper_arm_R\u0000Pos\u0000walk online: %s\u0000NO SAVED TRACK\u0000SIGN\u0000EDIT \u00b7 WATER CUP\u0000SKATEBOARD\u0000HANDSTAND\u0000FRL 64-bit: walk: replay: PlaybackManager's fields not found (%ld %ld %ld)\u0000StartWrite\u0000carCollider\u0000UnityEngine.Transform::get_localToWorldMatrix_Injected\u0000walk: the car changed (out %d)\u0000FRL EMOTE WHEEL",
+      "encoding": "utf-8",
+      "offset": 43176,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "HANDSTAND"
+    },
+    {
+      "context": "rCollider\u0000UnityEngine.Transform::get_localToWorldMatrix_Injected\u0000walk: the car changed (out %d)\u0000FRL EMOTE WHEEL\u0000FRL EMOTE LABEL\u0000walk: the parked car's input was changed by the game (%p): held again\u0000walk: track: %d pieces back from %s\u0000walk: motorcycle hops onto a thing %.2f m up at %.1f m/s\u0000walk: hit by a",
+      "encoding": "utf-8",
+      "offset": 43374,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "ngine.Transform::get_localToWorldMatrix_Injected\u0000walk: the car changed (out %d)\u0000FRL EMOTE WHEEL\u0000FRL EMOTE LABEL\u0000walk: the parked car's input was changed by the game (%p): held again\u0000walk: track: %d pieces back from %s\u0000walk: motorcycle hops onto a thing %.2f m up at %.1f m/s\u0000walk: hit by a car at %.1f m/s",
+      "encoding": "utf-8",
+      "offset": 43390,
+      "path": "lib/arm64-v8a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "min/VertexLit\u0000Legacy Shaders/Lightmapped/Bumped Specular\u0000EDITOR_VISUALIZATION\u0000UNITY_DEVICE_SUPPORTS_WAVE_8\u0000A shader variant from the replacement pass \"%s\" from the shader \"%s\" happened to be itself async compiling. This is not supported and the built-in corresponding shader pass has been used as a fallb",
+      "encoding": "utf-8",
+      "offset": 955088,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "ecular\u0000Lightmapped/Bumped Specular\u0000NameToObjectMap\u0000SHADOWS_DEPTH\u0000SHADOWS_SOFT\u0000UNITY_DEVICE_SUPPORTS_WAVE_64\u0000GrabPass Temp\u0000m_AnchorMax.y\u0000stream based\u0000m_DefaultMaxAngluarSpeed\u0000The maximum limit of ArticulationBody hierarchy size is reached: hierarchy of articulations can't have more than 256 ArticulationB",
+      "encoding": "utf-8",
+      "offset": 994824,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "java/util/HashSet\u0000java/util/Map\u0000java/util/Set\u0000../src/fmod_soundgroupi.cpp\u0000../src/fmod_codec_mod.cpp\u0000WAVE\u0000Channel #3 delay in ms.  0  to 10000.  Default = 0.\u0000Channel #4 delay in ms.  0  to 10000.  Default = 0.\u0000ice-aim: \u0000/sys/devices/system/cpu/possible\u0000./physx/source/physxcooking/src/BVHStructureBuilder.",
+      "encoding": "utf-8",
+      "offset": 1006772,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "\u0000 Diffuse\u0000Hidden/TerrainEngine/Splatmap/Lightmap-AddPass\u0000POINT\u0000SHADOWS_SCREEN\u0000UNITY_DEVICE_SUPPORTS_WAVE_16\u0000m_LocalScale\u0000CreateDirectory '%s' failed: %s (current dir: %s)\n\u0000batchmode\u0000Failed to close temporary archive file: '%s'\u0000gBodyPhysisAnimationHandle\u0000m_DefaultMaxAngularSpeed\u0000Setting linear velocity o",
+      "encoding": "utf-8",
+      "offset": 1053369,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "GEOM_TYPE_LEAF\u0000GEOM_TYPE_FROND\u0000EFFECT_HUE_VARIATION\u0000BILLBOARD_FACE_CAMERA_POS\u0000UNITY_DEVICE_SUPPORTS_WAVE_128\u0000ALPHATEST\u0000Did you use #pragma only_renderers and omit this platform?\n\u0000TransformHierarchyChangeDispatch only supports up to 31 systems\u0000m_AnchorMin\u0000Failed to initialize storage creator for file: '%",
+      "encoding": "utf-8",
+      "offset": 1090529,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "\u0000ParallaxBump/ReflectSpecular\u0000 Diffuse (fast)\u0000LIGHTPROBE_SH\u0000_WINDQUALITY_FAST\u0000UNITY_DEVICE_SUPPORTS_WAVE_32\u0000m_LocalRotation\u0000Temporary cache directory '%s' exists\u0000%01.2f GB\u0000Unable to reserve header in the archive file: '%s'\u0000Failed to compress stream when creating archive '%s'!\u0000Chain\u0000Failed to create Phys",
+      "encoding": "utf-8",
+      "offset": 1111914,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "cular\u0000 Decal\u0000Hidden/TerrainEngine/Splatmap/Diffuse-AddPass\u0000LOD_FADE_CROSSFADE\u0000UNITY_DEVICE_SUPPORTS_WAVE_ANY\u0000Shader %s (real shader %s), subshader %d, pass %d, stage %s: variant %s not found.\u0000nographics\u0000Failed to write archive for %s file: '%s'\u0000Data\u0000Failed to install Player data archive: %s!\n\u0000m_SolverIt",
+      "encoding": "utf-8",
+      "offset": 1170059,
+      "path": "lib/arm64-v8a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "/ tap)       \u0000Song too short to analyze           \u0000Couldn't read song (unsupported format?)   \u0000RIFF\u0000WAVE\u0000fmt \u0000data\u0000android/media/MediaExtractor\u0000android/media/MediaCodec\u0000android/media/MediaFormat\u0000android/media/MediaCodec$BufferInfo\u0000getTrackCount\u0000getTrackFormat\u0000(I)Landroid/media/MediaFormat;\u0000selectTrack\u0000r",
+      "encoding": "utf-8",
+      "offset": 2527899,
+      "path": "lib/armeabi-v7a/Irukandji.so",
+      "term": "WAVE"
+    },
+    {
+      "context": " shown %d | speed %.0f km/h       \u0000Solid\u0000Breathing\u0000Heartbeat Pulse\u0000Strobe\u0000Chase Around\u0000Knight Rider\u0000Wave Flow\u0000Alternate Left-Right\u0000Alternate Front-Rear\u0000Ripple Front > Rear\u0000Police\u0000Double Flash\u0000Triple Flash\u0000Neon Flicker\u0000Sparkle\u0000EDM Kick\u0000SOS\u0000Dual Chase\u0000Fill Up\u0000Custom (Studio Slot)\u0000Supernova Burst\u0000Vario Bra",
+      "encoding": "utf-8",
+      "offset": 2579728,
+      "path": "lib/armeabi-v7a/Irukandji.so",
+      "term": "Wave"
+    },
+    {
+      "context": "col_whitelist, e->value))\u0000Protocol '%s' on blacklist '%s'!\n\u0000subfile\u0000disc\u0000COM\u0000TCO\u0000TYE\u0000Jazz\u0000House\u0000New Wave\u0000Lo-Fi\u0000Acid Jazz\u0000Chorus\u0000Porn Groove\u0000Breakbeat\u0000EBM\u0000track[%u].edit_count = %i\n\u0000[aax] mismatch in checksums!\n\u0000Cannot allocate index ranges buffer\n\u0000moof offset %llx\n\u0000found sidx time %lld, using it for dts",
+      "encoding": "utf-8",
+      "offset": 452448,
+      "path": "lib/armeabi-v7a/libAdvertyUnityPlugin.so",
+      "term": "Wave"
+    },
+    {
+      "context": "%d, %dx%d, livery %s)\u0000players\u0000SL_IID_ANDROIDSIMPLEBUFFERQUEUE\u0000mime\u0000channel-count\u0000BENCH\u0000SOFA\u0000BICYCLE\u0000FLAIR\u0000FOOTWORK\u0000<position>k__BackingField\u0000PlaybackManager.Record\u0000FRL TRACK REPLAY\u0000wb\u0000walk: replay: saved, ours %s (%d samples, %d of the others', %d pieces, our car %d, %d others' cars)\u0000the eye is gone\u0000Canv",
+      "encoding": "utf-8",
+      "offset": 22330,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "FLAIR"
+    },
+    {
+      "context": "x%d, livery %s)\u0000players\u0000SL_IID_ANDROIDSIMPLEBUFFERQUEUE\u0000mime\u0000channel-count\u0000BENCH\u0000SOFA\u0000BICYCLE\u0000FLAIR\u0000FOOTWORK\u0000<position>k__BackingField\u0000PlaybackManager.Record\u0000FRL TRACK REPLAY\u0000wb\u0000walk: replay: saved, ours %s (%d samples, %d of the others', %d pieces, our car %d, %d others' cars)\u0000the eye is gone\u0000CanvasGroup\u0000F",
+      "encoding": "utf-8",
+      "offset": 22336,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "FOOTWORK"
+    },
+    {
+      "context": "samples, %d of the others', %d pieces, our car %d, %d others' cars)\u0000the eye is gone\u0000CanvasGroup\u0000FRL EMOTE\u0000in a room\u0000voice: the microphone would not open\u0000FRL 32-bit: walk: the driver was not found\u0000bench\u0000elf: delayed destroy, load_bias %p\u0000shadowhook version 2.0.1\u0000%s: shadowhook init(default_mode: %s, debug",
+      "encoding": "utf-8",
+      "offset": 22547,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "ex\u0000SL_IID_PLAY\u0000walk: the GP bikes' pictures did not inflate\u0000EDIT \u00b7 CHAIR\u0000EDIT \u00b7 BALL\u0000EDIT \u00b7 TREE\u0000WAVE\u0000cars\u0000walk: replay: room: lobby %d room %d udp %d players %d me %llx\u0000%s/%s.frlw\u0000STIG_NO1/Controller_Body/spine/chest\u0000SetInt\u0000Scenes/UI/\u0000set_richText\u0000AMediaCodec_createDecoderByType\u0000get_sharedMesh\u0000FRL G",
+      "encoding": "utf-8",
+      "offset": 23207,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "mat\u0000walk: the board's shader: %s\u0000dirt bike (YZ450F)\u0000missing\u0000FindObjectsOfType\u0000walk: in\u0000Room\u0000get_Ins\u0000BACKFLIP\u0000PlaybackManager.Seek\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_L/upper_arm_L/forearm_L/hand_L\u0000SceneManager\u0000/head/\u0000FRL JUMP\u0000FRL TRACK GUMBALL\u0000android.permission.RECORD_AUDIO\u0000slider\u0000_ZN7android14An",
+      "encoding": "utf-8",
+      "offset": 28234,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "BACKFLIP"
+    },
+    {
+      "context": "\u0000AddSkidMark\u0000FRL TRACK\u0000slCreateEngine\u0000audio/amr-wb\u0000FreeRunOnline.__SwitchToDrive\u0000PUSH\u0000EDIT \u00b7 CRATE\u0000GANGNAM\u0000KIPUP\u0000FRL MOTO R\u0000STIG_NO1\u0000STIG_NO1/Controller_Body/spine/chest/neck\u0000off\u0000FRL EYE\u0000androidRecordingPreset\u0000FRL BUBBLE TEXT\u0000walk: strike %d on the parked motorcycle (%s)\u0000sofa\u0000__dl__ZL10g_dl_mutex\u0000true\u0000thu",
+      "encoding": "utf-8",
+      "offset": 30504,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "GANGNAM"
+    },
+    {
+      "context": "d %ld %ld (%d pieces)\u0000OpenURL\u0000walk: the badge tapped\u0000FOV\u0000ROTATE\u0000SAVE TRACK\u0000EDIT \u00b7 BOTTLE\u0000SUPERMOTO\u0000CLAP\u0000<head>k__BackingField\u0000the game's\u0000walk: loop %d: inflate FAILED\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_R/upper_arm_R\u0000STIG_NO1/Controller_Body/spine/thigh_L/shin_L/foot_L\u0000set_mass\u0000voice: off (Mo",
+      "encoding": "utf-8",
+      "offset": 31294,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "CLAP"
+    },
+    {
+      "context": "m names is not here (%d)\u0000walk: the badge did not inflate\u0000BUILD\u0000COPY CODE\u0000EDIT \u00b7 TYRES\u0000MIC\u0000#88 TEAL\u0000HEAD SPIN\u0000STIG_NO1/Controller_Body/spine/thigh_L\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_L\u0000STIG_NO1/Controller_Body/spine/chest/shoulder_R/upper_arm_R/forearm_R/hand_R/Bone\u0000RecalculateBounds\u0000MeshCollider",
+      "encoding": "utf-8",
+      "offset": 36881,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "HEAD SPIN"
+    },
+    {
+      "context": "-bit: %s not hooked (%s)\u0000walk: the badge's chat look-up %s\u0000ChatCanvas/holder/Button\u0000FRL GET OUT\u0000FRL EMOTE SLOT\u0000Animator\u0000FRL FOV\u0000walk: track: cannot write %s\u0000a landing\u0000_ZN7android14AndroidRuntime5startEPKcRKNS_6VectorINS_7String8EEEb\u0000linker: call_dtors pre, load_bias %x, name %s\u0000__dl__ZN6soinfo17call_cons",
+      "encoding": "utf-8",
+      "offset": 37332,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "hest\u0000<Length>k__BackingField\u0000voice: %llx talks (AMR%s decoder %s)\u0000EDIT \u00b7 FLAG\u0000SPORT BIKE\u0000#44 GREEN\u0000TWERK\u0000RUNNING MAN\u0000ARM WAVE\u0000walk online: a room player's motorcycle model made (kind %d, %s)\u0000set_renderQueue\u0000a scene loads\u0000Scenes/ui/\u0000get_Actived\u0000name\u0000set_enableWordWrapping\u0000AMR\u0000ADPCM only\u0000AMediaFormat_setS",
+      "encoding": "utf-8",
+      "offset": 40159,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "TWERK"
+    },
+    {
+      "context": "Length>k__BackingField\u0000voice: %llx talks (AMR%s decoder %s)\u0000EDIT \u00b7 FLAG\u0000SPORT BIKE\u0000#44 GREEN\u0000TWERK\u0000RUNNING MAN\u0000ARM WAVE\u0000walk online: a room player's motorcycle model made (kind %d, %s)\u0000set_renderQueue\u0000a scene loads\u0000Scenes/ui/\u0000get_Actived\u0000name\u0000set_enableWordWrapping\u0000AMR\u0000ADPCM only\u0000AMediaFormat_setString\u0000FRL TR",
+      "encoding": "utf-8",
+      "offset": 40165,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "RUNNING MAN"
+    },
+    {
+      "context": "ckingField\u0000voice: %llx talks (AMR%s decoder %s)\u0000EDIT \u00b7 FLAG\u0000SPORT BIKE\u0000#44 GREEN\u0000TWERK\u0000RUNNING MAN\u0000ARM WAVE\u0000walk online: a room player's motorcycle model made (kind %d, %s)\u0000set_renderQueue\u0000a scene loads\u0000Scenes/ui/\u0000get_Actived\u0000name\u0000set_enableWordWrapping\u0000AMR\u0000ADPCM only\u0000AMediaFormat_setString\u0000FRL TRACK NAME\u0000",
+      "encoding": "utf-8",
+      "offset": 40177,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "ARM WAVE"
+    },
+    {
+      "context": "k: get in: no seat found, driver left where it is\u0000FreeRunOnline.__SwitchToWatch\u0000FLAG\u0000EDIT \u00b7 STAIRS\u0000LAUGH\u0000walk: replay: saved, ours not written\u0000Vector3\u0000set_angularDrag\u0000FRL 32-bit: walk: track building is off (a call is missing)\u0000GetActiveScene\u0000AMediaCodec_configure\u0000Drop\u0000ready\u0000tapped\u0000walk: the eye hides (%",
+      "encoding": "utf-8",
+      "offset": 43175,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "LAUGH"
+    },
+    {
+      "context": "e (livery %d, #%s)\u0000upper_arm_R\u0000Pos\u0000walk online: %s\u0000NO SAVED TRACK\u0000SIGN\u0000EDIT \u00b7 WATER CUP\u0000SKATEBOARD\u0000HANDSTAND\u0000StartWrite\u0000FRL 32-bit: walk: replay %d/3 hooked, saved replays %d/3\u0000carCollider\u0000UnityEngine.Transform::get_localToWorldMatrix_Injected\u0000walk: the car changed (out %d)\u0000FRL EMOTE WHEEL\u0000FRL EMOTE LABEL\u0000F",
+      "encoding": "utf-8",
+      "offset": 44673,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "HANDSTAND"
+    },
+    {
+      "context": "rCollider\u0000UnityEngine.Transform::get_localToWorldMatrix_Injected\u0000walk: the car changed (out %d)\u0000FRL EMOTE WHEEL\u0000FRL EMOTE LABEL\u0000FRL 32-bit: walk: only %d of %d bones\u0000walk: the parked car's input was changed by the game (%p): held again\u0000walk: track: %d pieces back from %s\u0000walk: motorcycle hops onto a thin",
+      "encoding": "utf-8",
+      "offset": 44853,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "ngine.Transform::get_localToWorldMatrix_Injected\u0000walk: the car changed (out %d)\u0000FRL EMOTE WHEEL\u0000FRL EMOTE LABEL\u0000FRL 32-bit: walk: only %d of %d bones\u0000walk: the parked car's input was changed by the game (%p): held again\u0000walk: track: %d pieces back from %s\u0000walk: motorcycle hops onto a thing %.2f m up at %",
+      "encoding": "utf-8",
+      "offset": 44869,
+      "path": "lib/armeabi-v7a/libmain.so",
+      "term": "EMOTE"
+    },
+    {
+      "context": "min/VertexLit\u0000Legacy Shaders/Lightmapped/Bumped Specular\u0000EDITOR_VISUALIZATION\u0000UNITY_DEVICE_SUPPORTS_WAVE_8\u0000A shader variant from the replacement pass \"%s\" from the shader \"%s\" happened to be itself async compiling. This is not supported and the built-in corresponding shader pass has been used as a fallb",
+      "encoding": "utf-8",
+      "offset": 758290,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "ecular\u0000Lightmapped/Bumped Specular\u0000NameToObjectMap\u0000SHADOWS_DEPTH\u0000SHADOWS_SOFT\u0000UNITY_DEVICE_SUPPORTS_WAVE_64\u0000GrabPass Temp\u0000m_AnchorMax.y\u0000stream based\u0000m_DefaultMaxAngluarSpeed\u0000The maximum limit of ArticulationBody hierarchy size is reached: hierarchy of articulations can't have more than 256 ArticulationB",
+      "encoding": "utf-8",
+      "offset": 797449,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "java/util/HashSet\u0000java/util/Map\u0000java/util/Set\u0000../src/fmod_soundgroupi.cpp\u0000../src/fmod_codec_mod.cpp\u0000WAVE\u0000Channel #3 delay in ms.  0  to 10000.  Default = 0.\u0000Channel #4 delay in ms.  0  to 10000.  Default = 0.\u0000ice-aim: \u0000/sys/devices/system/cpu/possible\u0000./physx/source/physxcooking/src/BVHStructureBuilder.",
+      "encoding": "utf-8",
+      "offset": 809189,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "\u0000 Diffuse\u0000Hidden/TerrainEngine/Splatmap/Lightmap-AddPass\u0000POINT\u0000SHADOWS_SCREEN\u0000UNITY_DEVICE_SUPPORTS_WAVE_16\u0000m_LocalScale\u0000CreateDirectory '%s' failed: %s (current dir: %s)\n\u0000batchmode\u0000Failed to close temporary archive file: '%s'\u0000gBodyPhysisAnimationHandle\u0000m_DefaultMaxAngularSpeed\u0000Setting linear velocity o",
+      "encoding": "utf-8",
+      "offset": 855487,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "GEOM_TYPE_LEAF\u0000GEOM_TYPE_FROND\u0000EFFECT_HUE_VARIATION\u0000BILLBOARD_FACE_CAMERA_POS\u0000UNITY_DEVICE_SUPPORTS_WAVE_128\u0000ALPHATEST\u0000Did you use #pragma only_renderers and omit this platform?\n\u0000TransformHierarchyChangeDispatch only supports up to 31 systems\u0000m_AnchorMin\u0000Failed to initialize storage creator for file: '%",
+      "encoding": "utf-8",
+      "offset": 892172,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "\u0000ParallaxBump/ReflectSpecular\u0000 Diffuse (fast)\u0000LIGHTPROBE_SH\u0000_WINDQUALITY_FAST\u0000UNITY_DEVICE_SUPPORTS_WAVE_32\u0000m_LocalRotation\u0000Temporary cache directory '%s' exists\u0000%01.2f GB\u0000Unable to reserve header in the archive file: '%s'\u0000Failed to compress stream when creating archive '%s'!\u0000Chain\u0000Failed to create Phys",
+      "encoding": "utf-8",
+      "offset": 913293,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    },
+    {
+      "context": "cular\u0000 Decal\u0000Hidden/TerrainEngine/Splatmap/Diffuse-AddPass\u0000LOD_FADE_CROSSFADE\u0000UNITY_DEVICE_SUPPORTS_WAVE_ANY\u0000Shader %s (real shader %s), subshader %d, pass %d, stage %s: variant %s not found.\u0000nographics\u0000Failed to write archive for %s file: '%s'\u0000Data\u0000Failed to install Player data archive: %s!\n\u0000m_SolverIt",
+      "encoding": "utf-8",
+      "offset": 970881,
+      "path": "lib/armeabi-v7a/libunity.so",
+      "term": "WAVE"
+    }
+  ],
   "unity_versions_in_asset_headers": [
     "2022.3.54f1",
     "2022.3.62f3"
