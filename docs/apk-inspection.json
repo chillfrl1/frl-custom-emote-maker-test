@@ -2354,7 +2354,7 @@
     }
   ],
   "interesting_entry_count": 62,
-  "method": "ZIP central-directory and small-header inspection; APK code was not executed",
+  "method": "ZIP central-directory and Unity object inspection; APK code was not executed",
   "mono": {
     "assembly_csharp": [],
     "managed_dll_count": 0

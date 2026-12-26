@@ -1,0 +1,221 @@
+{
+  "apk": {
+    "name": "FRLegendsCHILLFRL1FBNLModpack+GetOut.WalkModbyFRLZ+CinemaFRLModbyIRUKANDJI.apk",
+    "size": 186595026
+  },
+  "assets": [
+    {
+      "asset": "assets/bin/Data/sharedassets14.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "Mesh": 1,
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets15.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "Material": 1,
+        "Mesh": 1,
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets19.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "LightProbes": 1,
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets20.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets21.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets22.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "Mesh": 35,
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets23.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets26.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets27.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "Mesh": 9,
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets28.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "Material": 2,
+        "Mesh": 7,
+        "PreloadData": 1,
+        "Texture2D": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets3.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "Material": 1,
+        "PreloadData": 1,
+        "Shader": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets30.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets31.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets32.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets4.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets5.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets6.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets7.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1,
+        "Texture2D": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets8.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    },
+    {
+      "asset": "assets/bin/Data/sharedassets9.assets",
+      "clips": [],
+      "errors": [],
+      "named_objects": [],
+      "object_type_counts": {
+        "PreloadData": 1
+      },
+      "text_matches": []
+    }
+  ],
+  "errors": []
+}
