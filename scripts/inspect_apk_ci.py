@@ -40,6 +40,19 @@ DETAIL_RE = re.compile(
 )
 UNITY_MAGIC = (b"UnityFS", b"UnityWeb", b"UnityRaw", b"UnityWebStream")
 SPLIT_RE = re.compile(r"^(.*)\.split(\d+)$", re.IGNORECASE)
+RAW_TERMS = [
+    "LAUGH", "CLAP", "WAVE", "BACKFLIP", "FOOTWORK", "HANDSTAND",
+    "FLAIR", "HEAD SPIN", "HEAD_SPIN", "ARM WAVE", "ARM_WAVE",
+    "RUNNING MAN", "RUNNING_MAN", "GANGNAM", "TWERK", "TW ERK", "EMOTE",
+]
+RAW_ASCII_RE = re.compile(
+    rb"(?<![A-Za-z])(" + b"|".join(re.escape(term.encode()) for term in RAW_TERMS) + rb")(?![A-Za-z])",
+    re.IGNORECASE,
+)
+RAW_UTF16_RE = re.compile(
+    b"|".join(re.escape(term.encode("utf-16le")) for term in RAW_TERMS),
+    re.IGNORECASE,
+)
 
 
 def normalized(name: str) -> str:
@@ -447,7 +460,8 @@ def main() -> int:
     }
     report = {
         "apk": apk_identity,
-        "method": "ZIP central-directory and Unity object inspection; APK code was not executed",
+        "method": "ZIP central-directory, raw-string and Unity object inspection; APK code was not executed",
+        "raw_text_matches": [],
     }
     unity_report = {
         "apk": apk_identity,
@@ -463,6 +477,36 @@ def main() -> int:
         report["all_entries"] = [
             {"path": info.filename, "size": info.file_size} for info in infos
         ]
+
+        # Some Unity games keep UI strings in native code or resource blobs,
+        # where no TextAsset or MonoBehaviour will contain them. Scan the
+        # decompressed bytes as well, without executing any APK code.
+        raw_match_count = 0
+        raw_scan_errors = []
+        for info in infos:
+            try:
+                with archive.open(info) as handle:
+                    data = handle.read()
+            except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
+                raw_scan_errors.append(f"{info.filename}: {type(exc).__name__}: {exc}")
+                continue
+            for encoding, pattern in (("utf-8", RAW_ASCII_RE), ("utf-16le", RAW_UTF16_RE)):
+                for match in pattern.finditer(data):
+                    raw_match_count += 1
+                    if len(report["raw_text_matches"]) >= 500:
+                        continue
+                    start = max(0, match.start() - 100)
+                    end = min(len(data), match.end() + 200)
+                    context = data[start:end].decode(encoding, errors="replace")
+                    report["raw_text_matches"].append({
+                        "path": info.filename,
+                        "offset": match.start(),
+                        "encoding": encoding,
+                        "term": match.group().decode(encoding, errors="replace"),
+                        "context": context[:500],
+                    })
+        report["raw_text_match_count"] = raw_match_count
+        report["raw_scan_errors"] = raw_scan_errors[:20]
 
         managed = [
             info for info in infos
