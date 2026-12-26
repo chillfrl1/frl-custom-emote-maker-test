@@ -239,14 +239,8 @@ def clip_summary(data):
     return result
 
 
-def inspect_unity(asset_path: Path, archive_name: str):
+def inspect_unity(asset_path: Path, archive_name: str, typetree_generator=None):
     import UnityPy
-    from UnityPy.helpers import TypeTreeHelper
-
-    # UnityPyBoost 1.25.4 can stop after the standard MonoBehaviour header on
-    # this game's serialized files. The Python reader handles the same type
-    # trees correctly; keep the optimization disabled for trustworthy output.
-    TypeTreeHelper.read_typetree_boost = None
 
     result = {
         "asset": archive_name,
@@ -262,6 +256,7 @@ def inspect_unity(asset_path: Path, archive_name: str):
     }
     try:
         environment = UnityPy.load(str(asset_path))
+        environment.typetree_generator = typetree_generator
     except Exception as exc:
         result["errors"].append(f"load: {type(exc).__name__}: {exc}")
         return result
@@ -509,6 +504,36 @@ def main() -> int:
             if normalized(info.filename).startswith("assets/bin/data/")
         ][:500]
 
+        typetree_generator = None
+        try:
+            from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
+
+            libil2cpp_info = next(
+                info for info in infos
+                if normalized(info.filename).endswith("libil2cpp.so")
+            )
+            metadata_info = next(
+                info for info in infos
+                if normalized(info.filename).endswith("global-metadata.dat")
+            )
+            with archive.open(libil2cpp_info) as source:
+                libil2cpp_bytes = source.read()
+            with archive.open(metadata_info) as source:
+                metadata_bytes = source.read()
+            unity_version = sorted(versions)[-1] if versions else "2022.3.62f3"
+            typetree_generator = TypeTreeGenerator(unity_version)
+            typetree_generator.load_il2cpp(libil2cpp_bytes, metadata_bytes)
+            print(
+                f"Loaded IL2CPP type metadata for {unity_version}: "
+                f"{len(typetree_generator.get_loaded_dll_names())} assemblies",
+                flush=True,
+            )
+        except Exception as exc:
+            unity_report["errors"].append(
+                f"IL2CPP type metadata: {type(exc).__name__}: {exc}"
+            )
+            print(f"Could not load IL2CPP type metadata: {exc}", flush=True)
+
         for index, asset in enumerate(unity_assets):
             group_dir = temp_path / f"{index:03d}"
             group_dir.mkdir(parents=True)
@@ -525,7 +550,9 @@ def main() -> int:
                     info = asset["parts"][0]
                     with archive.open(info) as source, destination.open("wb") as target:
                         shutil.copyfileobj(source, target, length=1024 * 1024)
-                finding = inspect_unity(destination, asset["name"])
+                finding = inspect_unity(
+                    destination, asset["name"], typetree_generator=typetree_generator
+                )
                 if len(finding["errors"]) > 20:
                     finding["error_count"] = len(finding["errors"])
                     finding["errors"] = finding["errors"][:20]

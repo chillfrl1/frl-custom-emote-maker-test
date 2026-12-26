@@ -31,7 +31,7 @@ jobs:
           ls -lh /tmp/frl-apk
 
       - name: Install Unity asset inspector
-        run: python3 -m pip install --quiet --disable-pip-version-check UnityPy==1.25.4
+        run: python3 -m pip install --quiet --disable-pip-version-check UnityPy==1.25.4 TypeTreeGeneratorAPI
 
       - name: Inspect APK contents
         run: python3 scripts/inspect_apk_ci.py /tmp/frl-apk/*.apk
