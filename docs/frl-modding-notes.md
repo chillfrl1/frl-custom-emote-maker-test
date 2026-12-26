@@ -88,6 +88,37 @@ The small Drive archive `0.4.9 NO STIG + HARNESS FIX.zip` remains useful as a
 partial sample, but its five clips are steering-wheel animations, not a complete
 walk/get-out library.
 
+## Native library inspection (2026-12-26)
+
+The hosted inspection also extracted `lib/arm64-v8a/libmain.so` (18,567,824
+bytes) from the inspected APK and analysed it statically with Capstone and
+PyELFTools. The library is a 64-bit little-endian ELF; `nm` reports no symbols.
+The reusable analyzer is `scripts/analyze_native.py`, and the full report is
+[`native-libmain-analysis.json`](native-libmain-analysis.json). These are static
+findings, not execution of the APK or a verified game-native emote format.
+
+- The strings report contains the path formats `%s/%s.frlw` and
+  `%s/frl_replays`, plus `FRL EMOTE`, `FRL EMOTE WHEEL`, `FRL EMOTE SLOT`, and
+  `FRL EMOTE LABEL`. Direct ARM64 references to these strings were recovered.
+- A contiguous relocation run contains these 12 emote labels in this order:
+  `TWERK`, `GANGNAM`, `RUNNING MAN`, `ARM WAVE`, `HEAD SPIN`, `FLAIR`,
+  `HANDSTAND`, `FOOTWORK`, `BACKFLIP`, `WAVE`, `CLAP`, `LAUGH`.
+  Their relocation locations are `0x11ad190` through `0x11ad1e8` in 8-byte
+  steps. The following entries include `FALL`, `GETUP`, `KIPUP`, `LOWKICK`,
+  `SPINKICK`, `SKATE`, and `SKATEPUSH`, followed by bone-path suffixes. This
+  establishes labels and ordering evidence, not the meaning of every entry.
+- `FRLCFG01`, `FRLCAM01`, and `FRLWLK01` occur in `.data` at file offsets
+  `0x11a5d50`, `0x11a5d90`, and `0x11a6190` respectively. The corresponding
+  virtual addresses are `0x11b1d50`, `0x11b1d90`, and `0x11b2190`. Code
+  references to `FRLCFG01` index floats at offsets including `+0x10`, which is
+  consistent with an in-memory settings structure; it does **not** establish
+  that any of these markers is a native emote-file header. The bounded raw
+  blobs and all relocation records are retained in the JSON report.
+
+No native emote importer or verified native FRL emote serialization has been
+implemented from these findings. The web app continues to emit the explicitly
+app-defined `frl-emote` v1 JSON described in [`emote-format.md`](emote-format.md).
+
 ## Importer implications
 
 - The website's `frl-emote` v1 JSON is an **app-defined interchange format**, not
