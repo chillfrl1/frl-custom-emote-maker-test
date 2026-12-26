@@ -38,7 +38,8 @@ jobs:
           strings -a -t x /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.strings.txt
           nm -a -C /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.nm.txt 2>&1 || true
           readelf -h /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.elf.txt
-          ls -lh /tmp/frl-native
+          cp /tmp/frl-native/*.txt docs/
+          ls -lh /tmp/frl-native docs/native-libmain.*
 
       - name: Upload native library artifact
         uses: actions/upload-artifact@v4
@@ -59,7 +60,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/apk-inspection.json docs/apk-unity-report.json
+          git add docs/apk-inspection.json docs/apk-unity-report.json docs/native-libmain.*
           if git diff --cached --quiet; then
             echo 'Inspection reports are unchanged; nothing to commit.'
             exit 0
