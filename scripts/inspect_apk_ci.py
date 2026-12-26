@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Inspect an FRL APK without executing any of its code.
 
-This is intended to run in GitHub Actions, where the large release asset can be
-downloaded outside the restricted workspace. It writes a small JSON report and
-prints the same report to the CI log. It does not extract the APK into Git.
+Run this in a hosted CI runner with UnityPy installed. The APK and extracted
+Unity files remain in temporary storage. Two JSON reports are written to docs/:
+``apk-inspection.json`` for APK structure and ``apk-unity-report.json`` for
+ Unity object and animation findings.
 """
 
 import json
-import os
 import re
+import shutil
 import sys
+import tempfile
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 VERSION_RE = re.compile(rb"(?<![0-9])(?:20\d{2}\.)\d+\.\d+[a-z]\d+(?![0-9])")
@@ -19,6 +22,8 @@ INTERESTING_RE = re.compile(
     r"\.assets$|\.bundle$|managed|il2cpp|global-metadata",
     re.IGNORECASE,
 )
+NAME_RE = re.compile(r"stig|walk|get.?out|emote|character|anim", re.IGNORECASE)
+DETAIL_RE = re.compile(r"walk|get.?out|emote", re.IGNORECASE)
 
 
 def normalized(name: str) -> str:
@@ -33,6 +38,173 @@ def read_prefix(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int = 81
         return b""
 
 
+def plain(value):
+    """Convert Unity vector/keyframe values into JSON-safe values."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(v) for v in value]
+    if hasattr(value, "x"):
+        result = []
+        for axis in ("x", "y", "z", "w"):
+            if hasattr(value, axis):
+                result.append(plain(getattr(value, axis)))
+        if result:
+            return result
+    if hasattr(value, "__dict__"):
+        return {
+            k: plain(v)
+            for k, v in vars(value).items()
+            if not k.startswith("_") and k not in {"object_reader", "assets_file"}
+        }
+    return str(value)
+
+
+def object_name(obj, data=None):
+    if data is not None:
+        for attr in ("m_Name", "name"):
+            value = getattr(data, attr, None)
+            if isinstance(value, str) and value:
+                return value
+    try:
+        value = obj.peek_name()
+        if isinstance(value, str) and value:
+            return value
+    except Exception:
+        pass
+    return ""
+
+
+def keyframe_data(curve):
+    animation_curve = getattr(curve, "curve", None)
+    keys = getattr(animation_curve, "m_Curve", None)
+    if keys is None:
+        # Compatibility with older UnityPy releases.
+        keys = getattr(curve, "m_Curve", None) or []
+    result = []
+    for key in list(keys)[:5000]:
+        result.append({
+            "time": plain(getattr(key, "time", None)),
+            "value": plain(getattr(key, "value", None)),
+        })
+    return result, len(keys), len(result) < len(keys)
+
+
+def clip_summary(data):
+    groups = (
+        ("position", getattr(data, "m_PositionCurves", None) or []),
+        ("rotation", getattr(data, "m_RotationCurves", None) or []),
+        ("scale", getattr(data, "m_ScaleCurves", None) or []),
+        ("float", getattr(data, "m_FloatCurves", None) or []),
+        ("euler", getattr(data, "m_EulerCurves", None) or []),
+        ("compressed_rotation", getattr(data, "m_CompressedRotationCurves", None) or []),
+        ("pptr", getattr(data, "m_PPtrCurves", None) or []),
+    )
+    paths = set()
+    curve_count = 0
+    key_count = 0
+    max_time = 0.0
+    detailed_curves = []
+    include_details = bool(DETAIL_RE.search(str(getattr(data, "m_Name", ""))))
+    for group_name, curves in groups:
+        for curve in curves:
+            curve_count += 1
+            path = str(getattr(curve, "path", ""))
+            if path:
+                paths.add(path)
+            keys, total_keys, truncated = keyframe_data(curve)
+            key_count += total_keys
+            for key in keys:
+                if isinstance(key.get("time"), (int, float)):
+                    max_time = max(max_time, float(key["time"]))
+            if include_details:
+                detailed_curves.append({
+                    "group": group_name,
+                    "path": path,
+                    "keyframe_count": total_keys,
+                    "keyframes_truncated": truncated,
+                    "keyframes": keys,
+                })
+    result = {
+        "name": str(getattr(data, "m_Name", "")),
+        "sample_rate": plain(getattr(data, "m_SampleRate", None)),
+        "legacy": plain(getattr(data, "m_Legacy", None)),
+        "animation_type": plain(getattr(data, "m_AnimationType", None)),
+        "curve_count": curve_count,
+        "keyframe_count": key_count,
+        "duration_seconds": round(max_time, 6) if max_time else None,
+        "transform_paths": sorted(paths),
+    }
+    if include_details:
+        result["curves"] = detailed_curves
+    return result
+
+
+def inspect_unity(asset_path: Path, archive_name: str):
+    import UnityPy
+
+    result = {
+        "asset": archive_name,
+        "object_type_counts": {},
+        "clips": [],
+        "named_objects": [],
+        "text_matches": [],
+        "errors": [],
+    }
+    try:
+        environment = UnityPy.load(str(asset_path))
+    except Exception as exc:
+        result["errors"].append(f"load: {type(exc).__name__}: {exc}")
+        return result
+
+    counts = Counter()
+    for obj in environment.objects:
+        type_name = obj.type.name
+        counts[type_name] += 1
+        should_read = type_name in {
+            "AnimationClip", "GameObject", "AnimatorController", "Animator",
+            "Avatar", "TextAsset", "Animation", "SkinnedMeshRenderer",
+        }
+        data = None
+        if should_read:
+            try:
+                data = obj.read()
+            except Exception as exc:
+                result["errors"].append(
+                    f"{type_name} {obj.path_id}: {type(exc).__name__}: {exc}"
+                )
+        name = object_name(obj, data)
+        if type_name == "AnimationClip" and data is not None:
+            try:
+                clip = clip_summary(data)
+                clip["path_id"] = obj.path_id
+                result["clips"].append(clip)
+            except Exception as exc:
+                result["errors"].append(f"clip {obj.path_id}: {type(exc).__name__}: {exc}")
+        if name and NAME_RE.search(name) and type_name not in {"AnimationClip"}:
+            result["named_objects"].append({
+                "type": type_name,
+                "name": name,
+                "path_id": obj.path_id,
+            })
+        if type_name == "TextAsset" and data is not None:
+            text = str(getattr(data, "m_Script", "") or "")
+            if NAME_RE.search(text) or NAME_RE.search(name):
+                result["text_matches"].append({
+                    "name": name,
+                    "path_id": obj.path_id,
+                    "text_prefix": text[:12000],
+                })
+    result["object_type_counts"] = dict(sorted(counts.items()))
+    result["clips"].sort(key=lambda clip: clip.get("name", ""))
+    result["named_objects"].sort(key=lambda item: (item["type"], item["name"]))
+    return result
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("usage: inspect_apk_ci.py /path/to/game.apk", file=sys.stderr)
@@ -45,12 +217,17 @@ def main() -> int:
 
     report = {
         "apk": {"name": apk.name, "size": apk.stat().st_size},
-        "method": "ZIP central-directory and small-header inspection; APK code was not executed",
+        "method": "ZIP central-directory and Unity object inspection; APK code was not executed",
+    }
+    unity_report = {
+        "apk": {"name": apk.name, "size": apk.stat().st_size},
+        "assets": [],
+        "errors": [],
     }
 
-    with zipfile.ZipFile(apk) as archive:
+    with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory(prefix="frl-unity-") as temp:
+        temp_path = Path(temp)
         infos = [info for info in archive.infolist() if not info.is_dir()]
-        names = [info.filename for info in infos]
         report["entry_count"] = len(infos)
 
         managed = [
@@ -78,6 +255,7 @@ def main() -> int:
         versions = set()
         asset_entries = []
         interesting_entries = []
+        unity_assets = []
         for info in infos:
             name = info.filename
             norm = normalized(name)
@@ -88,6 +266,7 @@ def main() -> int:
                 asset_entries.append(entry)
                 prefix = read_prefix(archive, info)
                 versions.update(match.group().decode("ascii") for match in VERSION_RE.finditer(prefix))
+                unity_assets.append(info)
             if norm.endswith("global-metadata.dat"):
                 prefix = read_prefix(archive, info)
                 versions.update(match.group().decode("ascii") for match in VERSION_RE.finditer(prefix))
@@ -103,11 +282,26 @@ def main() -> int:
             if normalized(info.filename).startswith("assets/bin/data/")
         ][:500]
 
+        for index, info in enumerate(unity_assets):
+            destination = temp_path / f"{index:03d}.assets"
+            try:
+                with archive.open(info) as source, destination.open("wb") as target:
+                    shutil.copyfileobj(source, target, length=1024 * 1024)
+                finding = inspect_unity(destination, info.filename)
+                unity_report["assets"].append(finding)
+                print(f"Inspected {info.filename}: {len(finding['clips'])} clips", flush=True)
+            except Exception as exc:
+                unity_report["errors"].append(
+                    f"{info.filename}: {type(exc).__name__}: {exc}"
+                )
+
     output = Path("docs/apk-inspection.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    print(json.dumps(report, indent=2, sort_keys=True))
+    unity_output = Path("docs/apk-unity-report.json")
+    unity_output.write_text(json.dumps(unity_report, indent=2, sort_keys=True) + "\n")
     print(f"Wrote {output}")
+    print(f"Wrote {unity_output}")
     return 0
 
 

@@ -33,16 +33,19 @@ jobs:
             --dir /tmp/frl-apk
           ls -lh /tmp/frl-apk
 
+      - name: Install Unity asset inspector
+        run: python3 -m pip install --quiet --disable-pip-version-check UnityPy==1.25.4
+
       - name: Inspect APK contents
         run: python3 scripts/inspect_apk_ci.py /tmp/frl-apk/*.apk
 
-      - name: Commit the small inspection report to this branch
+      - name: Commit the small inspection reports to this branch
         env:
           BRANCH: arena/61ca4baf-frl-custom-emote-maker-test
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/apk-inspection.json
+          git add docs/apk-inspection.json docs/apk-unity-report.json
           if git diff --cached --quiet; then
             echo 'Inspection report is unchanged; nothing to commit.'
             exit 0
