@@ -30,6 +30,23 @@ jobs:
             --dir /tmp/frl-apk
           ls -lh /tmp/frl-apk
 
+      - name: Export the native emote library for analysis
+        run: |
+          apk=$(echo /tmp/frl-apk/*.apk)
+          mkdir -p /tmp/frl-native
+          unzip -p "$apk" lib/arm64-v8a/libmain.so > /tmp/frl-native/libmain.so
+          strings -a -t x /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.strings.txt
+          nm -a -C /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.nm.txt 2>&1 || true
+          readelf -h /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.elf.txt
+          ls -lh /tmp/frl-native
+
+      - name: Upload native library artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frl-native-libmain
+          path: /tmp/frl-native
+          retention-days: 7
+
       - name: Install Unity asset inspector
         run: python3 -m pip install --quiet --disable-pip-version-check UnityPy==1.25.4 TypeTreeGeneratorAPI
 
