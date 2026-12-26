@@ -23393,11 +23393,15 @@
       "path": "56d0ec2630c4e4cd2a3c05fc9ba04fc8"
     },
     {
-      "matches": [],
+      "matches": [
+        "assets/bin/Data/sharedassets1.assets"
+      ],
       "path": "sharedassets1.assets"
     },
     {
-      "matches": [],
+      "matches": [
+        "assets/bin/Data/sharedassets10.assets"
+      ],
       "path": "sharedassets10.assets"
     }
   ],
@@ -23408,6 +23412,186 @@
     "size": 186595026
   },
   "asset_entries": [
+    {
+      "path": "assets/bin/Data/globalgamemanagers.assets",
+      "size": 1783720,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level1",
+      "size": 2733580,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level10",
+      "size": 1582620,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level12",
+      "size": 1745380,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level13",
+      "size": 3007332,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level14",
+      "size": 3170364,
+      "split_parts": 4
+    },
+    {
+      "path": "assets/bin/Data/level15",
+      "size": 2970540,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level16",
+      "size": 1865436,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level17",
+      "size": 1101908,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level19",
+      "size": 1852716,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level2",
+      "size": 1263836,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level20",
+      "size": 1811716,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level21",
+      "size": 1853684,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level22",
+      "size": 1054140,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level23",
+      "size": 1970084,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level24",
+      "size": 1157092,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/level25",
+      "size": 3142092,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level26",
+      "size": 3125228,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level27",
+      "size": 2686532,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level28",
+      "size": 3788652,
+      "split_parts": 4
+    },
+    {
+      "path": "assets/bin/Data/level29",
+      "size": 2946844,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level30",
+      "size": 2954676,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/level31",
+      "size": 2964052,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/sharedassets0.assets",
+      "size": 8067100,
+      "split_parts": 8
+    },
+    {
+      "path": "assets/bin/Data/sharedassets1.assets",
+      "size": 6007804,
+      "split_parts": 6
+    },
+    {
+      "path": "assets/bin/Data/sharedassets10.assets",
+      "size": 5319420,
+      "split_parts": 6
+    },
+    {
+      "path": "assets/bin/Data/sharedassets11.assets",
+      "size": 1560056,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/sharedassets12.assets",
+      "size": 5946364,
+      "split_parts": 6
+    },
+    {
+      "path": "assets/bin/Data/sharedassets13.assets",
+      "size": 4775416,
+      "split_parts": 5
+    },
+    {
+      "path": "assets/bin/Data/sharedassets16.assets",
+      "size": 1546568,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/sharedassets17.assets",
+      "size": 5028344,
+      "split_parts": 5
+    },
+    {
+      "path": "assets/bin/Data/sharedassets18.assets",
+      "size": 1985096,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/sharedassets2.assets",
+      "size": 2790184,
+      "split_parts": 3
+    },
+    {
+      "path": "assets/bin/Data/sharedassets24.assets",
+      "size": 1290268,
+      "split_parts": 2
+    },
+    {
+      "path": "assets/bin/Data/sharedassets25.assets",
+      "size": 4133668,
+      "split_parts": 4
+    },
+    {
+      "path": "assets/bin/Data/sharedassets29.assets",
+      "size": 2482208,
+      "split_parts": 3
+    },
     {
       "path": "assets/bin/Data/0000000000000000f000000000000000",
       "size": 364068
@@ -25263,150 +25447,6 @@
     {
       "path": "assets/bin/Data/1979525032a70496e8b269beebc2d1c1",
       "size": 61052
-    },
-    {
-      "path": "assets/bin/Data/19a25778d14244fe69f5abcab2f62742",
-      "size": 22152
-    },
-    {
-      "path": "assets/bin/Data/19b210d62a1e0436faf8672f726030e1",
-      "size": 1016
-    },
-    {
-      "path": "assets/bin/Data/19c64b1c7eb4e468e90c88356a4344bb",
-      "size": 1944
-    },
-    {
-      "path": "assets/bin/Data/19cf181cabb06483ca14a46f59e3b15d",
-      "size": 17492
-    },
-    {
-      "path": "assets/bin/Data/19e13c88f34df4ea7915f883b90061a1",
-      "size": 35596
-    },
-    {
-      "path": "assets/bin/Data/19e1aadf03a3d46b9a60332a1a5c15b7",
-      "size": 105928
-    },
-    {
-      "path": "assets/bin/Data/19e82c721bf994a5095dbe7f22e3611f",
-      "size": 528516
-    },
-    {
-      "path": "assets/bin/Data/1a060a9cc956e4f5c9e45734b56eb7fa",
-      "size": 225256
-    },
-    {
-      "path": "assets/bin/Data/1a162b7eae3c1401195c60286eb01b45",
-      "size": 3184
-    },
-    {
-      "path": "assets/bin/Data/1a186d3c811504aab84030dcc0b1c564",
-      "size": 1052
-    },
-    {
-      "path": "assets/bin/Data/1a192f00f0b944fc68b6804cfb5628e0",
-      "size": 17312
-    },
-    {
-      "path": "assets/bin/Data/1a1d0d52d566d445c89a975e2196ae57",
-      "size": 1008
-    },
-    {
-      "path": "assets/bin/Data/1a1e17cb3425b4356b3467bdefbab5b8",
-      "size": 17176
-    },
-    {
-      "path": "assets/bin/Data/1a49abf9def674d93be1d06d30152a16",
-      "size": 1376
-    },
-    {
-      "path": "assets/bin/Data/1a52c2857db5f43b8993ab95d2d93f5b",
-      "size": 17416
-    },
-    {
-      "path": "assets/bin/Data/1a5b31a9efc318549922d16e98d9b506",
-      "size": 256
-    },
-    {
-      "path": "assets/bin/Data/1a5bb4c7b82dd49b4a1dbba92b9adceb",
-      "size": 1512
-    },
-    {
-      "path": "assets/bin/Data/1a64461773f7444d3b76242d77de8670",
-      "size": 17368
-    },
-    {
-      "path": "assets/bin/Data/1a66fcfa9911247a3a0320116b550b3b",
-      "size": 528512
-    },
-    {
-      "path": "assets/bin/Data/1a8677ae8a4ac7b429f167d639a38367",
-      "size": 896
-    },
-    {
-      "path": "assets/bin/Data/1a9ee86ce40f2427789f047898419a93",
-      "size": 1392
-    },
-    {
-      "path": "assets/bin/Data/1aa3662ce414b4488b1f519591748e68",
-      "size": 1816
-    },
-    {
-      "path": "assets/bin/Data/1aab48404ae0c41a5ac8d65e1977de76",
-      "size": 1008
-    },
-    {
-      "path": "assets/bin/Data/1aae36df076324c50804d7fef0f5a776",
-      "size": 18220
-    },
-    {
-      "path": "assets/bin/Data/1ab78f9779064467eb7cc64f38fa93c3",
-      "size": 17372
-    },
-    {
-      "path": "assets/bin/Data/1ac5d554698234a8c964c901f679f0de",
-      "size": 226980
-    },
-    {
-      "path": "assets/bin/Data/1ad4cad1fc1f24f14b53eaf23119a02e",
-      "size": 1244
-    },
-    {
-      "path": "assets/bin/Data/1ad6afbb87eab49bc887200ab64116d8",
-      "size": 900
-    },
-    {
-      "path": "assets/bin/Data/1ae35bcd85d99447daf9d6c457178051",
-      "size": 17448
-    },
-    {
-      "path": "assets/bin/Data/1ae7a5e1a8e7f4aa4b5a62a9c83e58ca",
-      "size": 1024
-    },
-    {
-      "path": "assets/bin/Data/1b1741e1414a74a4cb7643a8ca432009",
-      "size": 17364
-    },
-    {
-      "path": "assets/bin/Data/1b1b87227ba8b470ab126fb1e34cd544",
-      "size": 5076
-    },
-    {
-      "path": "assets/bin/Data/1b1db4da36ac34c5eabd7b66bd98a8cd",
-      "size": 1016
-    },
-    {
-      "path": "assets/bin/Data/1b2c5953708cc41c898c44e550f49ed5",
-      "size": 17784
-    },
-    {
-      "path": "assets/bin/Data/1b45370cf2c0e483996b89d7dafc3e61",
-      "size": 17192
-    },
-    {
-      "path": "assets/bin/Data/1b4aa79012d924e788543c2fb5b151a1",
-      "size": 720
     }
   ],
   "asset_entry_count": 4801,
@@ -27429,6 +27469,62 @@
   ],
   "interesting_entries": [
     {
+      "path": "assets/bin/Data/globalgamemanagers.assets",
+      "size": 1783720
+    },
+    {
+      "path": "assets/bin/Data/sharedassets0.assets",
+      "size": 8067100
+    },
+    {
+      "path": "assets/bin/Data/sharedassets1.assets",
+      "size": 6007804
+    },
+    {
+      "path": "assets/bin/Data/sharedassets10.assets",
+      "size": 5319420
+    },
+    {
+      "path": "assets/bin/Data/sharedassets11.assets",
+      "size": 1560056
+    },
+    {
+      "path": "assets/bin/Data/sharedassets12.assets",
+      "size": 5946364
+    },
+    {
+      "path": "assets/bin/Data/sharedassets13.assets",
+      "size": 4775416
+    },
+    {
+      "path": "assets/bin/Data/sharedassets16.assets",
+      "size": 1546568
+    },
+    {
+      "path": "assets/bin/Data/sharedassets17.assets",
+      "size": 5028344
+    },
+    {
+      "path": "assets/bin/Data/sharedassets18.assets",
+      "size": 1985096
+    },
+    {
+      "path": "assets/bin/Data/sharedassets2.assets",
+      "size": 2790184
+    },
+    {
+      "path": "assets/bin/Data/sharedassets24.assets",
+      "size": 1290268
+    },
+    {
+      "path": "assets/bin/Data/sharedassets25.assets",
+      "size": 4133668
+    },
+    {
+      "path": "assets/bin/Data/sharedassets29.assets",
+      "size": 2482208
+    },
+    {
       "path": "assets/bin/Data/Managed/Metadata/global-metadata.dat",
       "size": 9432920
     },
@@ -27677,7 +27773,7 @@
       "size": 320
     }
   ],
-  "interesting_entry_count": 62,
+  "interesting_entry_count": 76,
   "method": "ZIP central-directory and Unity object inspection; APK code was not executed",
   "mono": {
     "assembly_csharp": [],
