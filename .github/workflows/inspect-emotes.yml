@@ -32,14 +32,46 @@ jobs:
 
       - name: Export the native emote library for analysis
         run: |
-          apk=$(echo /tmp/frl-apk/*.apk)
-          mkdir -p /tmp/frl-native
-          unzip -p "$apk" lib/arm64-v8a/libmain.so > /tmp/frl-native/libmain.so
-          strings -a -t x /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.strings.txt
-          nm -a -C /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.nm.txt 2>&1 || true
-          readelf -h /tmp/frl-native/libmain.so > /tmp/frl-native/libmain.elf.txt
-          cp /tmp/frl-native/*.txt docs/
-          ls -lh /tmp/frl-native docs/native-libmain.*
+          python3 - <<'PY'
+          import glob
+          import pathlib
+          import re
+          import shutil
+          import subprocess
+          import zipfile
+
+          apk = glob.glob('/tmp/frl-apk/*.apk')[0]
+          output = pathlib.Path('/tmp/frl-native')
+          output.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(apk) as archive:
+              data = archive.read('lib/arm64-v8a/libmain.so')
+          library = output / 'libmain.so'
+          library.write_bytes(data)
+
+          strings_tool = shutil.which('strings')
+          strings_path = output / 'libmain.strings.txt'
+          if strings_tool:
+              with strings_path.open('wb') as target:
+                  subprocess.run([strings_tool, '-a', '-t', 'x', str(library)], stdout=target, check=True)
+          else:
+              with strings_path.open('w', encoding='utf-8') as target:
+                  for match in re.finditer(rb'[\x20-\x7e]{4,}', data):
+                      target.write(f'{match.start():x} {match.group().decode("ascii")}\n')
+
+          nm_tool = shutil.which('nm')
+          if nm_tool:
+              with (output / 'libmain.nm.txt').open('wb') as target:
+                  subprocess.run([nm_tool, '-a', '-C', str(library)], stdout=target, stderr=subprocess.STDOUT)
+          else:
+              (output / 'libmain.nm.txt').write_text('nm is unavailable\n')
+
+          (output / 'libmain.elf.txt').write_text(
+              f'ELF class: {data[4]}\nbyte order: {data[5]}\nsize: {len(data)} bytes\n'
+          )
+          for source in output.glob('*.txt'):
+              shutil.copy(source, pathlib.Path('docs') / source.name)
+          print('\n'.join(f'{p.name}: {p.stat().st_size} bytes' for p in output.iterdir()))
+          PY
 
       - name: Upload native library artifact
         uses: actions/upload-artifact@v4
