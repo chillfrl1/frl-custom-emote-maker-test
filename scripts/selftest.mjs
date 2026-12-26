@@ -2,6 +2,7 @@
 // Run with: npm test
 import { buildEmote, serialize, validate } from '../src/emote.js';
 import { AXES, BONES, FPS, mirror, pt, smooth } from '../src/rig.js';
+import { fillGaps } from '../src/track.js';
 
 const W = 1280;
 const H = 720;
@@ -94,6 +95,29 @@ check(
   })
 );
 check('hips near x=0', Math.abs(emote.frames[0][0]) < 0.05, emote.frames[0][0].toFixed(3));
+check('bone lengths present', emote.boneLengths?.length === BONES.length);
+check(
+  'bone lengths positive',
+  emote.boneLengths.every((v) => v > 0.01),
+  emote.boneLengths.map((v) => v.toFixed(2)).join(',')
+);
+check(
+  'widths present',
+  emote.widths && emote.widths.hips > 0 && emote.widths.shoulders > 0 && emote.widths.head > 0,
+  JSON.stringify(emote.widths)
+);
+check('orientation detected', stats.flipY === false, `flipY=${stats.flipY}`);
+// Spine points from the hips to the shoulders, i.e. up in our frame.
+check(
+  'spine points parent to child',
+  Math.abs(emote.frames[0][4] - 1) < 0.05,
+  emote.frames[0][4].toFixed(3)
+);
+check(
+  'neck points up',
+  Math.abs(emote.frames[0][7] - 1) < 0.05,
+  emote.frames[0][7].toFixed(3)
+);
 check(
   'hips above floor',
   emote.frames[0][1] > 0.8 && emote.frames[0][1] < 1.6,
@@ -136,6 +160,102 @@ check(
   'smooth keeps endpoints close',
   Math.abs(s[0][23].x - frames[0].world[23].x) < 0.02
 );
+
+// --- Jank regression tests -------------------------------------------------
+// A single bad detection must not leave a visible spike in the output.
+function trackedWith(mutator) {
+  const fs = Array.from({ length: N }, (_, i) => makeFrame(i));
+  mutator(fs);
+  return {
+    world: fs.map((f) => f.world),
+    image: fs.map((f) => f.img),
+    visibility: fs.map(() => 1),
+    missed: 0,
+    total: N,
+  };
+}
+
+// Spikes: on frame 30 the wrist is yanked to the opposite side for one frame.
+{
+  const spiky = trackedWith((fs) => {
+    fs[30].world[15] = { x: 0.4, y: 0.9, z: 0, visibility: 1 };
+  });
+  const out = buildEmote(spiky, video, { smoothing: 0, loop: false, depth: false }).emote;
+  // hand direction, frames 29..31: index of bone hand_L is 4 -> offset 3 + 3*4
+  const dirAt = (k) => out.frames[k].slice(3 + 3 * 4, 6 + 3 * 4);
+  const jump = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  check(
+    'one-frame wrist spike is filtered',
+    jump(dirAt(30), dirAt(29)) < 0.25 && jump(dirAt(30), dirAt(31)) < 0.25,
+    `spike step ${jump(dirAt(30), dirAt(29)).toFixed(3)}`
+  );
+  check('spike filter keeps unit vectors', out.frames.every((f) =>
+    [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51].every((o) =>
+      Math.abs(Math.hypot(f[o], f[o + 1], f[o + 2]) - 1) < 0.02
+    )
+  ));
+}
+
+// Fast real motion: the whole arm swings 180 degrees in four frames. That must
+// survive filtering, otherwise the preview stutters exactly when motion is quick.
+{
+  const shoulder = { x: -0.25, y: 0.5 };
+  const rotate = (p, ang) => {
+    const dx = p.x - shoulder.x;
+    const dy = p.y - shoulder.y;
+    const c = Math.cos(ang);
+    const s = Math.sin(ang);
+    return { x: shoulder.x + dx * c - dy * s, y: shoulder.y + dx * s + dy * c, z: p.z };
+  };
+  const fast = trackedWith((fs) => {
+    for (let k = 10; k <= 14; k++) {
+      const ang = (Math.PI * (k - 10)) / 4; // 0 -> pi
+      for (const i of [13, 15, 17, 19, 21]) {
+        fs[k].world[i] = { ...rotate(fs[k].world[i], ang), visibility: 1 };
+      }
+    }
+  });
+  const out = buildEmote(fast, video, { smoothing: 0, loop: false, depth: false }).emote;
+  const dirAt = (k) => out.frames[k].slice(3 + 3 * 2, 6 + 3 * 2); // upper_arm_L
+  const dotOf = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  check(
+    'fast arm swing is not frozen',
+    dotOf(dirAt(10), dirAt(14)) < -0.5,
+    `start/end dot ${dotOf(dirAt(10), dirAt(14)).toFixed(2)}`
+  );
+}
+
+// Degenerate pair (elbow exactly on the shoulder) must not emit NaN.
+{
+  const flat = trackedWith((fs) => {
+    for (const f of fs) f.world[13] = { ...f.world[11] };
+  });
+  const out = buildEmote(flat, video, { smoothing: 0, loop: false, depth: false }).emote;
+  check('degenerate bone still emits finite numbers', out.frames.every((f) => f.every(Number.isFinite)));
+}
+
+// Lost-body frames must be blended, not frozen.
+{
+  const pose = (x) => ({ w: [{ x, y: 0, z: 0, visibility: 1 }], im: [{ x, y: 0, z: 0, visibility: 1 }] });
+  const slots = [pose(0), null, null, pose(3)];
+  const { filled, missed } = fillGaps(slots);
+  check('gap count reported', missed === 2, `${missed}`);
+  check(
+    'gap frames are blended',
+    Math.abs(filled[1].w[0].x - 1) < 1e-9 && Math.abs(filled[2].w[0].x - 2) < 1e-9,
+    `${filled[1].w[0].x}, ${filled[2].w[0].x}`
+  );
+  check('gap frames marked interpolated', filled[1].interpolated && filled[2].interpolated);
+  check('good frames untouched', filled[0].w[0].x === 0 && !filled[0].interpolated);
+
+  const edges = fillGaps([null, pose(2), null]);
+  check(
+    'leading/trailing gaps use nearest good frame',
+    edges.filled[0].w[0].x === 2 && edges.filled[2].w[0].x === 2
+  );
+  const empty = fillGaps([null, null]);
+  check('no detections at all', empty.filled.length === 0 && empty.missed === 2);
+}
 
 // Virtual joints resolve to the expected midpoints.
 check('mid hips', Math.abs(pt(frames[0].world, -1).x) < 1e-9);

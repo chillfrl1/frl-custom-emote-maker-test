@@ -1,10 +1,11 @@
 import { buildEmote, filename, serialize, validate } from './emote.js';
 import { createPreview } from './preview.js';
-import { FPS } from './rig.js';
+import { AXES, BONES, FPS, pt } from './rig.js';
 import { track } from './track.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
+const overlay = $('overlay');
 const preview = createPreview($('view'));
 
 let tracked = null;
@@ -26,6 +27,36 @@ function setProgress(done, total) {
   $('bar').firstElementChild.style.width = `${Math.round((done / total) * 100)}%`;
 }
 
+/** Live skeleton over the video, so it is obvious when tracking loses the body. */
+function drawSkeleton(landmarks) {
+  const w = overlay.clientWidth;
+  const h = overlay.clientHeight;
+  if (overlay.width !== w || overlay.height !== h) {
+    overlay.width = w;
+    overlay.height = h;
+  }
+  const g = overlay.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  if (!landmarks) return;
+
+  g.lineCap = 'round';
+  for (const [width, color] of [
+    [6, 'rgba(0,0,0,.55)'],
+    [3, '#f4f4f4'],
+  ]) {
+    g.lineWidth = width;
+    g.strokeStyle = color;
+    g.beginPath();
+    for (const [, from, to] of [...BONES, ...AXES]) {
+      const a = pt(landmarks, from);
+      const b = pt(landmarks, to);
+      g.moveTo(a.x * w, a.y * h);
+      g.lineTo(b.x * w, b.y * h);
+    }
+    g.stroke();
+  }
+}
+
 // Rebuild the emote from tracked data. Cheap, so every control can use it.
 function rebuild() {
   if (!tracked) return;
@@ -43,6 +74,8 @@ $('file').addEventListener('change', (e) => {
   if (!file) return;
   video.onloadedmetadata = () => {
     $('run').disabled = false;
+    // Make the element box match the video so the overlay lines up exactly.
+    video.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
     $('len').max = Math.min(30, video.duration).toFixed(1);
     $('start').max = Math.max(0, video.duration - 0.5).toFixed(1);
     say(
@@ -55,6 +88,7 @@ $('file').addEventListener('change', (e) => {
     say('This video can’t be read here. Save it as an MP4 (H.264) and try again.');
   video.src = URL.createObjectURL(file);
   video.hidden = false;
+  overlay.hidden = false;
   tracked = null;
   last = null;
   preview.set(null);
@@ -75,17 +109,22 @@ $('run').addEventListener('click', async () => {
     const end = Math.min(video.duration, start + len);
     if (end - start < 0.5) throw new Error('That range is shorter than half a second.');
 
-    tracked = await track(video, { start, end }, (done, total, label) => {
-      setProgress(done, total);
-      say(label);
-    });
+    tracked = await track(
+      video,
+      { start, end },
+      (done, total, label) => {
+        setProgress(done, total);
+        say(label);
+      },
+      drawSkeleton
+    );
     rebuild();
     preview.resetView();
     setProgress(1, 1);
     say(
       `Done: ${last.emote.frames.length} frames at ${FPS} fps` +
         (tracked.missed
-          ? `, ${tracked.missed} frame${tracked.missed === 1 ? '' : 's'} held from the last good pose`
+          ? `, ${tracked.missed} frame${tracked.missed === 1 ? '' : 's'} blended where the body was lost`
           : '') +
         '. Tweak the controls to refine, then download.'
     );

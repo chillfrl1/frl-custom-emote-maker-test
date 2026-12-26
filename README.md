@@ -45,12 +45,25 @@ every push to this branch can build automatically. Until then, redeploy the buil
 ## How it works
 
 1. `src/track.js` loads MediaPipe Pose Landmarker (`tasks-vision@0.10.14`) and walks the
-   chosen time range at 30 fps, seeking the video to each frame.
-2. Frames where nobody is found repeat the last good pose instead of jerking.
-3. `src/emote.js` scales the clip into "leg lengths" using the torso (metres per pixel)
+   chosen time range at 30 fps. Where the browser supports it, the clip plays in real
+   time and each presented frame is detected once (`requestVideoFrameCallback`), which
+   keeps the tracker's temporal smoothing intact. Seeking frame by frame is only the
+   fallback — it is slower and makes the tracking jumpier.
+2. Frames where nobody is found are **blended** between the nearest good frames
+   (`fillGaps`) instead of freezing the pose. A frozen pose reads as a stutter.
+3. A live skeleton is drawn over the video while tracking, so a lost body is obvious
+   immediately instead of after the download.
+4. `src/emote.js` scales the clip into "leg lengths" using the torso (metres per pixel)
    and the leg length, takes the floor from the lowest visible point, and writes one
-   frame array per video frame.
-4. `src/preview.js` draws the result as an orbitable stick figure on a 2D canvas.
+   frame array per video frame. Bone directions go through a 3-frame median filter and
+   are renormalised: single-frame detection spikes are removed, but fast real motion
+   (an arm swinging 180° in a few frames) survives. A fixed angle threshold was tried
+   first and rejected, because it froze exactly the fast motion that looks janky.
+5. `src/preview.js` draws the result as an orbitable stick figure on a 2D canvas, using
+   the bone lengths and body widths measured from your clip rather than fixed ones.
+
+`npm test` now covers the jank cases too: a one-frame wrist spike, a fast arm swing, a
+degenerate joint, and the gap blending.
 
 The output format is documented in [`docs/emote-format.md`](docs/emote-format.md).
 
@@ -63,8 +76,14 @@ implemented and the maths is covered by `npm test` with synthetic landmarks.
 
 ## What the APK side needs from you
 
-The importer cannot be written from guesswork. `STIG_NO1` in the current format is a
-placeholder, not a confirmed rig name. To build it, one of these is required:
+**There is a way to read it.** Release assets cannot be downloaded from here, but a git
+repository tarball from `codeload.github.com` can. Split the APK into parts under
+100 MB, push them as a branch, and the APK can be reassembled here. Exact steps and the
+splitting script: [`docs/apk-access.md`](docs/apk-access.md), `scripts/split_apk.py`.
+Attaching the 186 MB APK directly to a chat message also works and skips that.
+
+The importer still cannot be written from guesswork. `STIG_NO1` in the current format is
+a placeholder, not a confirmed rig name. To build it, one of these is required:
 
 1. **The APK itself**, dropped into this repo (or its `assets/` tree). With it the rig
    name, animation classes and file loading path can be read directly.
@@ -89,6 +108,6 @@ MelonLoader/BepInEx toolchain is expected.
 - A still camera is assumed. If the camera moves, the hips drift.
 - Depth is not tracked. The "estimate depth" option infers it from apparent body size
   and is rough — off by default.
-- The whole body should stay in frame; a cropped hand or foot makes that bone's
-  direction carry forward from the previous frame.
+- The whole body should stay in frame. If a hand or foot leaves the frame, that bone's
+  direction is filled in from the neighbouring frames, which can look stiff.
 - Long clips are capped at 30 s of tracking.
