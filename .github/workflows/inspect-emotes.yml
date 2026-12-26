@@ -69,7 +69,7 @@ jobs:
               f'ELF class: {data[4]}\nbyte order: {data[5]}\nsize: {len(data)} bytes\n'
           )
           for source in output.glob('*.txt'):
-              shutil.copy(source, pathlib.Path('docs') / source.name)
+              shutil.copy(source, pathlib.Path('docs') / f'native-{source.name}')
           print('\n'.join(f'{p.name}: {p.stat().st_size} bytes' for p in output.iterdir()))
           PY
 
