@@ -24,35 +24,49 @@ from elftools.elf.sections import Section
 TARGET_RE = re.compile(
     r"emote|driveranimation|animation|animator|\.frlw|frlwlk01|frlcfg01|"
     r"frl_replays|stig_no1|armature|laugh|twerk|gangnam|clap|wave|"
-    r"handstand|footwork|backflip|running man|arm wave|head spin|flair",
+    r"handstand|footwork|backflip|running man|arm wave|head spin|flair|"
+    r"(?:^|[^a-z])(?:walk|run|idle|jump)(?:$|[^a-z])",
     re.IGNORECASE,
 )
 MAGIC_VALUES = [b"FRLW", b"LK01", b"FRLC", b"CFG0", b"FRLA", b"CAM0"]
 
 
-def section_for_offset(elf, offset):
-    for section in elf.iter_sections():
-        if not isinstance(section, Section):
-            continue
-        start = section["sh_offset"]
-        end = start + section["sh_size"]
-        if start <= offset < end and section["sh_flags"] & 0x2:
-            return section
-    return None
+def virtual_address_candidates(elf, offset):
+    """Return possible VA mappings, including overlapping ELF sections.
 
-
-def offset_to_virtual(elf, offset):
-    section = section_for_offset(elf, offset)
-    if section is not None:
-        return section["sh_addr"] + offset - section["sh_offset"]
+    IL2CPP libraries can contain SHT_NOBITS padding whose file offset overlaps
+    the following data section.  Segment mappings are preferred, while section
+    mappings are retained as candidates for diagnostics.
+    """
+    candidates = []
     for segment in elf.iter_segments():
-        if segment["p_type"] != "PT_LOAD":
+        if segment["p_type"] != "PT_LOAD" or not segment["p_filesz"]:
             continue
         start = segment["p_offset"]
         end = start + segment["p_filesz"]
         if start <= offset < end:
-            return segment["p_vaddr"] + offset - start
-    return None
+            candidates.append({
+                "source": "segment",
+                "address": segment["p_vaddr"] + offset - start,
+            })
+    for section in elf.iter_sections():
+        if not isinstance(section, Section) or section["sh_type"] == "SHT_NOBITS":
+            continue
+        if not section["sh_flags"] & 0x2 or not section["sh_size"]:
+            continue
+        start = section["sh_offset"]
+        end = start + section["sh_size"]
+        if start <= offset < end:
+            candidates.append({
+                "source": section.name,
+                "address": section["sh_addr"] + offset - start,
+            })
+    return candidates
+
+
+def offset_to_virtual(elf, offset):
+    candidates = virtual_address_candidates(elf, offset)
+    return candidates[0]["address"] if candidates else None
 
 
 def read_strings(path):
@@ -94,15 +108,22 @@ def analyze(library_path, strings_path):
     with library_path.open("rb") as handle:
         elf = ELFFile(handle)
         for string in strings:
-            string["virtual_address"] = offset_to_virtual(elf, string["file_offset"])
+            candidates = virtual_address_candidates(elf, string["file_offset"])
+            string["virtual_address_candidates"] = candidates
+            string["virtual_address"] = candidates[0]["address"] if candidates else None
         string_by_address = {
             string["virtual_address"]: string
             for string in strings
             if string["virtual_address"] is not None
         }
+        target_by_address = {}
+        for string in strings:
+            for candidate in string["virtual_address_candidates"]:
+                target_by_address.setdefault(candidate["address"], []).append(string["text"])
         sections = [
             {
                 "name": section.name,
+                "type": section["sh_type"],
                 "address": section["sh_addr"],
                 "offset": section["sh_offset"],
                 "size": section["sh_size"],
@@ -116,6 +137,63 @@ def analyze(library_path, strings_path):
             raise ValueError("ELF has no .text section")
         text_address = text_section["sh_addr"]
         text_data = text_section.data()
+
+        # IL2CPP often keeps string literals in pointer tables rather than
+        # referring to them from instructions.  Scan file-backed, non-executable
+        # sections for 64-bit pointers to any selected string.  Four-byte steps
+        # also catch packed tables; eight-byte-aligned pointers are included.
+        pointer_references = []
+        relocation_references = []
+        magic_references = []
+        for section in elf.iter_sections():
+            if not isinstance(section, Section):
+                continue
+            if section["sh_type"] == "SHT_NOBITS" or not section["sh_flags"] & 0x2:
+                continue
+            data = section.data()
+            if not data:
+                continue
+            if not section["sh_flags"] & 0x4:
+                for relative in range(0, len(data) - 7, 4):
+                    value = struct.unpack_from("<Q", data, relative)[0]
+                    names = target_by_address.get(value)
+                    if not names:
+                        continue
+                    pointer_references.append({
+                        "section": section.name,
+                        "file_offset": section["sh_offset"] + relative,
+                        "address": section["sh_addr"] + relative,
+                        "target": value,
+                        "strings": names,
+                    })
+            if section["sh_type"] in {"SHT_RELA", "SHT_REL"}:
+                for relocation in section.iter_relocations():
+                    addend = relocation["r_addend"]
+                    names = target_by_address.get(addend)
+                    if not names:
+                        continue
+                    relocation_references.append({
+                        "section": section.name,
+                        "location": relocation["r_offset"],
+                        "addend": addend,
+                        "strings": names,
+                    })
+            for magic in MAGIC_VALUES:
+                start = 0
+                while True:
+                    relative = data.find(magic, start)
+                    if relative < 0:
+                        break
+                    magic_references.append({
+                        "section": section.name,
+                        "file_offset": section["sh_offset"] + relative,
+                        "address": section["sh_addr"] + relative,
+                        "magic": magic.decode("ascii"),
+                        "context": data[max(0, relative - 16):relative + 32].decode(
+                            "ascii", "backslashreplace"
+                        ),
+                    })
+                    start = relative + 1
 
     md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
     md.detail = True
@@ -217,6 +295,12 @@ def analyze(library_path, strings_path):
         "reference_count": len(references),
         "references_by_string": grouped,
         "constant_references": constant_references[:500],
+        "pointer_reference_count": len(pointer_references),
+        "pointer_references": pointer_references,
+        "relocation_reference_count": len(relocation_references),
+        "relocation_references": relocation_references,
+        "magic_reference_count": len(magic_references),
+        "magic_references": magic_references,
     }
 
 
