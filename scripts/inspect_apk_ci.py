@@ -241,6 +241,12 @@ def clip_summary(data):
 
 def inspect_unity(asset_path: Path, archive_name: str):
     import UnityPy
+    from UnityPy.helpers import TypeTreeHelper
+
+    # UnityPyBoost 1.25.4 can stop after the standard MonoBehaviour header on
+    # this game's serialized files. The Python reader handles the same type
+    # trees correctly; keep the optimization disabled for trustworthy output.
+    TypeTreeHelper.read_typetree_boost = None
 
     result = {
         "asset": archive_name,
@@ -249,6 +255,7 @@ def inspect_unity(asset_path: Path, archive_name: str):
         "animation_components": [],
         "mono_behaviours": [],
         "mono_scripts": [],
+        "game_objects": [],
         "named_objects": [],
         "text_matches": [],
         "errors": [],
@@ -323,27 +330,33 @@ def inspect_unity(asset_path: Path, archive_name: str):
             game_object_ref = getattr(data, "m_GameObject", None)
             script_name = deref_name(script_ref)
             game_object_name = deref_name(game_object_ref)
+            item = {
+                "asset": archive_name,
+                "path_id": obj.path_id,
+                "name": name,
+                "script": pptr_info(script_ref, data),
+                "script_name": script_name,
+                "game_object": pptr_info(game_object_ref, data),
+                "game_object_name": game_object_name,
+            }
             if (
                 EMOTE_RE.search(name)
                 or EMOTE_RE.search(script_name)
                 or any(EMOTE_RE.search(value) for value in strings)
             ):
-                item = {
-                    "asset": archive_name,
-                    "path_id": obj.path_id,
-                    "name": name,
-                    "script": pptr_info(script_ref, data),
-                    "script_name": script_name,
-                    "game_object": pptr_info(game_object_ref, data),
-                    "game_object_name": game_object_name,
-                    "strings": strings[:100],
-                }
+                item["strings"] = strings[:100]
                 try:
                     if len(json.dumps(serialized)) <= 200000:
                         item["data"] = serialized
                 except Exception:
                     pass
-                result["mono_behaviours"].append(item)
+            result["mono_behaviours"].append(item)
+        if type_name == "GameObject" and data is not None:
+            result["game_objects"].append({
+                "asset": archive_name,
+                "path_id": obj.path_id,
+                "name": name,
+            })
         if name and NAME_RE.search(name) and type_name not in {"AnimationClip"}:
             result["named_objects"].append({
                 "type": type_name,
