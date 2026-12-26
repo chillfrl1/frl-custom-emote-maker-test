@@ -73,6 +73,14 @@ jobs:
           print('\n'.join(f'{p.name}: {p.stat().st_size} bytes' for p in output.iterdir()))
           PY
 
+      - name: Analyze native emote references
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check capstone pyelftools
+          python3 scripts/analyze_native.py \
+            /tmp/frl-native/libmain.so \
+            docs/native-libmain.strings.txt \
+            docs/native-libmain-analysis.json
+
       - name: Upload native library artifact
         uses: actions/upload-artifact@v4
         with:
