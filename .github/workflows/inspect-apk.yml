@@ -1,24 +1,25 @@
 name: Inspect FRL APK
 
-# Manually dispatched only. The job downloads the public release asset in a
-# hosted runner, inspects it without executing it, and commits a small report
-# back to the current Arena branch. It never commits the APK itself.
+# A temporary draft PR can trigger this workflow without putting it on main.
+# The job downloads the public release asset in a hosted runner, inspects it
+# without executing it, and commits only a small JSON report to this branch.
 on:
-  workflow_dispatch:
+  pull_request:
+    types: [opened, reopened]
 
 permissions:
   contents: write
 
 jobs:
   inspect:
-    if: github.ref_name == 'arena/61ca4baf-frl-custom-emote-maker-test'
+    if: github.head_ref == 'arena/61ca4baf-frl-custom-emote-maker-test'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out this branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
 
       - name: Download the public release APK
