@@ -3,3 +3,5 @@ dist/
 .vite/
 *.local
 .DS_Store
+# Files downloaded through connected apps; keep user assets out of source control.
+google_drive/
