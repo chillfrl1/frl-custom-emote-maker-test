@@ -93,28 +93,20 @@ The output format is documented in [`docs/emote-format.md`](docs/emote-format.md
 **Web app: working.** Tracking, preview, loop/smoothing/mirroring and export are all
 implemented and the maths is covered by `npm test` with synthetic landmarks.
 
-**APK importer: not started — blocked on information.** See below.
+**APK inspection: completed for the requested modpack.** The inspected copy matches
+the Drive file's size and MD5. It is IL2CPP, its asset headers report Unity
+2022.3.62f3, and it contains both `STIG_NO1/...` and `Armature/Root/...` animation
+rigs. A real `WALK` clip was found in `assets/bin/Data/sharedassets1.assets`.
 
-## What the APK side needs from you
+**APK importer: not started.** The exact get-out transition and the target rig/bone
+mapping still need to be identified, and the user previously chose to decide the
+architecture after seeing these findings. The `frl-emote` v1 JSON remains an
+app-defined interchange format, not a verified native game file.
 
-**There is a way to read it.** Release assets cannot be downloaded from here, but a git
-repository tarball from `codeload.github.com` can. Split the APK into parts under
-100 MB, push them as a branch, and the APK can be reassembled here. Exact steps and the
-splitting script: [`docs/apk-access.md`](docs/apk-access.md), `scripts/split_apk.py`.
-Attaching the 186 MB APK directly to a chat message also works and skips that.
-
-The importer still cannot be written from guesswork. `STIG_NO1` in the current format is
-a placeholder, not a confirmed rig name. To build it, one of these is required:
-
-1. **The APK itself**, dropped into this repo (or its `assets/` tree). With it the rig
-   name, animation classes and file loading path can be read directly.
-2. **A file the game already loads as an animation** (any custom emote/animation someone
-   has already installed), plus where it sits on disk.
-3. **The package name and version** of the APK you want to mod, if you would rather
-   start from a decompiled dump.
-
-Also useful, but not required: whether the game is IL2CPP or Mono, and whether a
-MelonLoader/BepInEx toolchain is expected.
+See [`docs/frl-modding-notes.md`](docs/frl-modding-notes.md) for the verified
+findings, [`docs/apk-clips.json`](docs/apk-clips.json) for the compact clip index,
+and [`docs/apk-access.md`](docs/apk-access.md) for the working inspection route.
+The APK and extracted assets are not committed to Git.
 
 ### Notes before you mod
 

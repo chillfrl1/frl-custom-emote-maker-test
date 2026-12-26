@@ -1,62 +1,61 @@
 # Getting the FRL APK into this project
 
-The APK is 186,595,026 bytes. Two things block a direct download here:
+## What worked
 
-- GitHub release assets redirect to `release-assets.githubusercontent.com`, which is
-  not reachable from this environment (the redirect itself returns HTTP 302, then the
-  connection to the asset host fails).
-- the earlier `mega.nz` link is not reachable either.
+The requested APK is 186,595,026 bytes. The Google Drive connector cannot transfer
+it inline because its workspace limit is 100 MiB (104,857,600 bytes), and its text
+extraction cap is smaller still. No APK bytes were transferred by those connector
+calls.
 
-A route that **does** work was verified: a git repository's tarball can be downloaded
-from `codeload.github.com` (tested against `chillfrl1/FRLAPK`, HTTP 200, valid tar.gz).
-GitHub will not store one file over 100 MB, so the APK has to be split into parts.
+A hosted GitHub Actions runner provided a workable inspection route. It downloaded
+the public release copy into temporary runner storage, reassembled Unity `.splitN`
+assets, and parsed them with UnityPy without executing APK code. The release copy's
+size and MD5 match the requested Drive file's metadata; see
+[`frl-modding-notes.md`](frl-modding-notes.md) for the hashes and Drive link.
 
-## Steps, on the PC or phone that has the APK
+The APK and extracted Unity files were **not** added to Git. The raw reports are
+in the Git-ignored `google_drive/inspection/` directory, and the compact clip index
+is [`apk-clips.json`](apk-clips.json).
 
-1. Split it into 45 MB parts with `scripts/split_apk.py` (Python 3, no dependencies):
+## Reproduce the inspection locally
 
-   ```
-   python split_apk.py "FRLegendsCHILLFRL1FBNLModpack+....apk" ./apk-mirror
-   ```
+Use a scratch directory so the generated reports do not overwrite source files:
 
-   This creates `./apk-mirror/apk-parts/part-000.bin`, `part-001.bin`, … and a
-   `PARTS.txt` manifest with the original file size.
+```bash
+python3 -m pip install --user UnityPy==1.25.4
+mkdir -p /tmp/frl-apk-inspection
+cd /tmp/frl-apk-inspection
+python3 /path/to/frl-custom-emote-maker-test/scripts/inspect_apk_ci.py "/path/to/game.apk"
+```
 
-2. Turn that folder into a git repository and push it as a **new branch** of your
-   existing `chillfrl1/FRLAPK` repo. Do not force-push `main`; a separate branch
-   leaves the README branch untouched.
+The inspector writes `docs/apk-inspection.json` and `docs/apk-unity-report.json`
+under the current directory. It handles both ordinary Unity assets and
+`.split0`/`.split1`/… parts. It reads APK/ZIP contents only; it does not install or
+execute the game.
 
-   ```
-   cd apk-mirror
-   git init
-   git add apk-parts PARTS.txt
-   git commit -m "APK parts for offline analysis"
-   git remote add origin https://github.com/chillfrl1/FRLAPK.git
-   git push origin HEAD:refs/heads/apk-parts
-   ```
+`scripts/split_apk.py` remains available as an optional fallback when a file must
+be transferred in smaller pieces. Splitting is only needed for a manual transfer
+route; it is not required for the hosted inspection described above.
 
-   You will be asked to sign in to GitHub for the push; use your normal GitHub login.
-   If you would rather not touch that repo, create an empty repo such as
-   `chillfrl1/FRLAPK-parts` and push there instead — just tell me which one.
+## What is still needed for a complete importer
 
-3. Reply with the branch name (or repo). I will download the tarball, concatenate the
-   parts in numeric order, and check the result against the size in `PARTS.txt`.
+The APK inspection confirmed IL2CPP, Unity 2022.3.62f3 asset headers, the
+`STIG_NO1` hierarchy, and the `Armature/Root/...` hierarchy with a real `WALK`
+clip. It did **not** identify a clip literally named `GetOut`.
 
-## What I need first, once the APK is readable
+Before implementing an importer, the remaining questions are:
 
-The full file listing, which is cheap to get and decides the toolchain:
+- Which scene/script transition is the get-out animation?
+- Which rig and bone mapping should a custom emote target?
+- Should the output be a Unity asset for UABEA/APK Editor, or input to a runtime
+  plugin? The earlier decision to choose after inspection still applies.
 
-- `assets/bin/Data/Managed/*.dll` present → **Mono**. `Assembly-CSharp.dll` is then
-  the most valuable single file: it is the game's C# code.
-- `libil2cpp.so` + `assets/bin/Data/global-metadata.dat` present → **IL2CPP**, which
-  means no readable C# and a very different modding approach.
+For deeper IL2CPP script inspection, the relevant components are
+`assets/bin/Data/Managed/Metadata/global-metadata.dat` and the appropriate
+`lib/arm64-v8a/libil2cpp.so` or `lib/armeabi-v7a/libil2cpp.so`. They are listed in
+[`apk-clips.json`](apk-clips.json); they are not needed merely to read the Unity
+animation clips.
 
-After that: which `.assets` / bundle file holds the Stig driver character, and which
-one holds the walk / get-out `AnimationClip`. Only then can I recommend asset-level
-modding (UABEA, like the existing FRL mods) versus a runtime plugin, which would be
-new territory for this game.
-
-## Alternative
-
-If the 186 MB APK can be attached directly to a chat message, that is simpler than
-all of the above and skips the split entirely.
+Only side-load or inspect APKs from sources you trust. A modded APK has a different
+signing identity and may not install over the store version; back up game data
+first.

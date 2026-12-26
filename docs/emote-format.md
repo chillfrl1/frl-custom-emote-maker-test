@@ -1,7 +1,9 @@
 # `frl-emote` v1 file format
 
-This is the file the web app downloads. It is plain JSON, so the Android importer can
-read it with any JSON parser and verify it before touching the game.
+This is the file the web app downloads. It is plain JSON and is intended as an
+interchange format for the planned converter. It is **not yet a verified native
+FR Legends animation file**; an importer/converter must define how it maps to the
+game's Unity clips.
 
 ```jsonc
 {
@@ -58,6 +60,10 @@ Reject the file if any of these fail:
 
 ## Rig
 
-`rig` is a placeholder. The real identifier must come from the game's own rig list —
-see the README section on the APK. Until the APK is inspected, `STIG_NO1` is written
-but **not confirmed** to exist in FR Legends.
+The inspected APK confirms `STIG_NO1` as a GameObject/transform root, but it also
+contains a separate `Armature/Root/...` rig used by `WALK` and other movement
+clips. The `rig` field must therefore be selected explicitly by a converter; it is
+not a universal identifier for every FRL animation. See
+[`frl-modding-notes.md`](frl-modding-notes.md) and [`apk-clips.json`](apk-clips.json).
+The `frl-emote` v1 envelope itself remains app-defined until a game-native mapping
+is implemented.

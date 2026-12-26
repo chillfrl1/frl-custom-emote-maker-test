@@ -1,85 +1,116 @@
 # FR Legends modding notes
 
-Research notes toward the custom emote importer. Public community sources are
-mixed with one verified Drive-provided Unity asset sample; the sample is not the
-full APK, so version and animation details still need to be checked against the
-base game when it becomes available.
+## Verified APK inspection
 
-## The game
+The requested Drive file was inspected on 2026-12-26 without executing any APK
+code:
 
-- Unity game. Community modding guides name **Unity 2020.3.43f1** for current
-  versions (older guides use 2018.4.36f1).
-- Modding is done at the **asset level**: extract the APK, open the Unity asset
-  files with **UABEA / UABE**, replace meshes/textures/animations, repack.
-  APK Editor is the common phone-side tool for the same job.
-- There is **no established script-mod toolchain** for FR Legends that I can find.
-  Community FAQs state there is no documentation for script modding and no known
-  script mods. So a runtime plugin (MelonLoader/BepInEx style) would be new ground
-  for this game, not a supported path.
+- Drive ID: `1hxnFtZbo22S7dZg3L7y71iLIogRJ1p-H`
+- Name: `FRLegendsCHILLFRL1FBNLModpack+GetOut&WalkModbyFRLZ+CinemaFRLModbyIRUKANDJI.apk`
+- Size: `186595026` bytes
+- Drive MD5: `ece7813987cb37586c67e324d2283605`
+- Drive link: <https://drive.google.com/file/d/1hxnFtZbo22S7dZg3L7y71iLIogRJ1p-H/view?usp=drivesdk>
 
-## "Stig"
+The Drive connector's inline download limit is 100 MiB, so it transferred no APK
+bytes. A temporary GitHub Actions hosted-runner inspection downloaded the
+public release copy instead, reassembled Unity's `.splitN` files in temporary
+storage, and parsed them with UnityPy 1.25.4. The inspected release copy has the
+same size and MD5 as the Drive metadata; its SHA-256 is
+`b1160ba0edca4784b29ef786d7f04877f210623a1c357a688937bdae69495fb4`.
+Thus the inspection applies to the requested APK bytes by checksum match, not
+merely by filename.
 
-- **Stig is the default driver character model** in FR Legends — the white-helmet
-  driver sitting in the car.
-- Community mods revolve around him: **"No Stig"** removes the driver model,
-  **"Stig walk"** changes his walk animation, and "get out & walk" mods change the
-  getting-out-of-the-car animation.
-- The Drive-provided **0.4.9 NO STIG + HARNESS FIX.zip** sample contains the literal
-  transform root `STIG_NO1`, so that rig name is confirmed for this asset sample.
-  It is still necessary to confirm the base APK's walk/get-out clips separately.
+The APK and extracted assets were not committed. Raw reports are kept locally in
+the Git-ignored `google_drive/inspection/` directory. The compact, tracked clip
+index is [`apk-clips.json`](apk-clips.json), and the reusable inspector is
+`scripts/inspect_apk_ci.py`.
 
-## Verified Drive asset sample
+## Engine and mod type
 
-The full APK is 186,595,026 bytes and the Drive connector will not transfer files
-over 100 MiB inline. A related 387,940-byte Drive archive was downloaded instead:
+- **IL2CPP is confirmed for this APK.** It contains
+  `assets/bin/Data/Managed/Metadata/global-metadata.dat` (9,432,920 bytes),
+  `lib/arm64-v8a/libil2cpp.so` (48,124,080 bytes), and
+  `lib/armeabi-v7a/libil2cpp.so` (41,491,076 bytes).
+- No managed DLLs were found, including no `Assembly-CSharp.dll`. This is not a
+  Mono inspection target.
+- Unity version strings in the inspected asset headers report **2022.3.62f3**.
+  This is the version evidence for this APK, not a claim about every FRL release.
+- Many assets are split into `.split0`, `.split1`, … parts. The inspector
+  reassembles those parts before reading them; looking only at unsplit
+  `sharedassets*.assets` files misses the main animation library.
 
-- `0.4.9 NO STIG + HARNESS FIX.zip` (Drive file ID
-  `12mPUD68yG-x5HeniYUazz7oRdy14e9bq`), saved locally under `google_drive/` and
-  ignored by Git.
-- Its first raw Unity serialized file contains five legacy `AnimationClip` objects:
-  `Default Take` (0.450 s), `STEERWHEEL` (5.983 s), `STEERWHEEL_LOOSE_L` (0.333 s),
-  `STEERWHEEL_LOOSE_R` (0.333 s), and `STEERWHEEL_DRIFT` (3.000 s).
-- Each clip has position, rotation, and scale curves at a 60 Hz sample rate, with
-  25 transform paths. The paths include:
-  `STIG_NO1/Controller_Body/spine/chest/neck/head`, the shoulder/arm/hand chain,
-  `STIG_NO1/Controller_Body/spine/thigh_L/shin_L/foot_L`, the corresponding right
-  leg chain, and the `ik_leg_L` / `ik_leg_R` chains.
-- The second raw file contains 214 vehicle `Mesh` objects, not character animation.
-- Both raw files contain the Unity version string `2022.3.62f3`. This identifies the
-  sample assets, not necessarily every asset in the base APK.
+Public community guides describe asset-level modding with UABEA/UABE or APK
+Editor. That remains the most relevant approach to investigate. A
+MelonLoader/BepInEx-style runtime plugin would be new territory for this game,
+especially with IL2CPP; no established FRL script-mod toolchain was found in the
+earlier public research.
 
-This is a practical workaround for inspection: small Unity mod archives can be
-downloaded through Drive and parsed without transferring the full APK. It does not
-yet reveal the walk/get-out clip or the APK's Mono/IL2CPP layout.
+## Confirmed rigs and animation clips
 
-## What an emote importer would have to do
+`STIG_NO1` is now confirmed as a GameObject/transform root in the APK itself, not
+just in the small Drive sample. The inspection found **two distinct rig
+families**:
 
-Two possible architectures, very different in cost:
+1. **`STIG_NO1/...`** — 25 transform paths and 75 curves in the readable clips.
+   This family includes `SIT1`–`SIT6`, `STAND1`–`STAND7` (including
+   `STAND3_001`), and the steering clips in
+   `assets/bin/Data/56d0ec2630c4e4cd2a3c05fc9ba04fc8`.
+   Representative paths are:
+   `STIG_NO1/Controller_Body/spine/chest/neck/head`,
+   `STIG_NO1/Controller_Body/spine/chest/shoulder_L/upper_arm_L/forearm_L/hand_L`,
+   `STIG_NO1/Controller_Body/spine/thigh_L/shin_L/foot_L`, and the corresponding
+   right-side and IK chains.
+2. **`Armature/Root/...`** — 36 transform paths and 108 curves in the readable
+   movement clips. This family includes `WALK`, `RUN`, `Default Take`, `_idle`,
+   `byby`, `itch`, `lanyao`, `lie`, `lie2`, `lie3`, `shake`, `sit`, `sit2`,
+   `sleep`, and `stand` in `assets/bin/Data/sharedassets1.assets`.
 
-1. **Asset-level (matches how FRL is actually modded).** Produce a Unity
-   `AnimationClip` and inject it into the APK with UABEA, replacing the Stig walk /
-   get-out clip. Requires Unity binary asset serialization — not something a browser
-   can do. A PC companion tool would be needed, or a server-side converter.
-2. **Runtime plugin.** A mod that reads `.frlemote.json` from storage at launch and
-   drives the character `Animator` with a generated `AnimationClip`. Needs a loader
-   that works on Android Unity (IL2CPP or Mono), plus the exact transform paths and
-   animator setup. No known precedent for FRL.
+The most important exact clip is:
 
-The website can produce the animation data either way; the difference is where the
-Unity asset gets built.
+- **`WALK`**: `assets/bin/Data/sharedassets1.assets`, path ID `49`, 0.5 seconds,
+  60 Hz sample rate, 108 curves, 737 keyframes, and 36 `Armature/Root/...`
+  transform paths. `RUN` is path ID `40` (0.266667 seconds, 582 keyframes).
+  The compact index has the full path list; the raw report has the curve data.
 
-## Open questions that block the design
+Other readable clips include `SIT1`–`SIT6`, the `STAND` variants, and
+`STEERWHEEL`, `STEERWHEEL_DRIFT`, `STEERWHEEL_LOOSE_L`, and
+`STEERWHEEL_LOOSE_R`. `sharedassets0.assets` also contains `rotary_loading`, and
+`sharedassets10.assets` contains `T-POSE`; UnityPy reported zero readable curves
+for those two objects.
 
-- Mono or IL2CPP? (`assets/bin/Data/Managed/*.dll` present = Mono;
-  `libil2cpp.so` + `global-metadata.dat` = IL2CPP.)
-- The base APK's exact transform paths and whether they match the sample's
-  `STIG_NO1/...` hierarchy.
-- Which asset file holds the walk / get-out `AnimationClip`, and its name. The
-  Drive sample's clips are steering-wheel animations, not those clips.
-- Is the character driven by an `Animator` controller or played directly?
+Legacy Unity `Animation` components reference these clips. No clip literally
+named `GetOut` was found. In particular, it is **not yet justified** to label
+`Default Take`, a `STAND` clip, or `WALK` as the get-out transition without
+further scene/script inspection. The exact get-out clip and the relationship
+between the `Armature` and `STIG_NO1` hierarchies remain open questions.
 
-The sample resolves the rig-name question for that asset, but the remaining
-questions still need the APK or another small asset archive containing those clips.
+The small Drive archive `0.4.9 NO STIG + HARNESS FIX.zip` remains useful as a
+partial sample, but its five clips are steering-wheel animations, not a complete
+walk/get-out library.
+
+## Importer implications
+
+- The website's `frl-emote` v1 JSON is an **app-defined interchange format**, not
+  a verified native FRL animation file. A converter must map its 14 tracked bones
+  and coordinate system to the actual Unity clip/rig being targeted.
+- The current single `STIG_NO1` setting is not sufficient for the `WALK` clip:
+  that clip uses the `Armature/Root/...` hierarchy. Rig selection and bone mapping
+  must be explicit.
+- A browser-only APK importer cannot serialize and repack Unity assets. The
+  realistic asset-level route needs a PC companion tool or a server-side Unity
+  asset writer/injector (for example, a UABEA-based workflow).
+- A runtime-plugin route would need an IL2CPP-compatible loader and the exact
+  animation/playback setup. It should not be assumed to be supported by FRL.
+
+## Open questions before choosing an importer architecture
+
+- Which scene/script transition is the get-out animation, and which of the
+  `Armature` or `STIG_NO1` clips does it use?
+- Which rig should a custom emote target: the driver `STIG_NO1`, the
+  `Armature/Root` character, or a user-selected combination?
+- Is the desired deliverable a Unity asset for UABEA/APK Editor, or a runtime
+  plugin input? The earlier `decide_later` choice remains appropriate until the
+  user reviews these findings.
 
 ## Sources
 
