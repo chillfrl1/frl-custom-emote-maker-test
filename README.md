@@ -24,6 +24,24 @@ The repo already has a `vercel.json` (Vite framework, `dist` output). Either:
 
 MediaPipe is loaded from the jsDelivr CDN at runtime, so no model files are bundled.
 
+### Current deployment
+
+A Vercel project **`frl-custom-emote-maker`** exists in the `FRL` team
+(`prj_bCVA9N7qzCzJAANZ63FdAY0mfLVz`), with a preview deployment at:
+
+```
+https://frl-custom-emote-maker-brm74wfnc-frl8.vercel.app/
+```
+
+Preview deployments in this team are behind Vercel SSO, so you need to be logged
+into Vercel to open it. To share it publicly, either turn off SSO protection for
+previews in the team's Vercel settings or deploy to production.
+
+The project is **not** linked to GitHub. Linking it needs a GitHub login connection
+on the Vercel account (Project Settings → Git → Connect Repository), after which
+every push to this branch can build automatically. Until then, redeploy the built
+`dist/` folder, or run `npx vercel --prod` locally.
+
 ## How it works
 
 1. `src/track.js` loads MediaPipe Pose Landmarker (`tasks-vision@0.10.14`) and walks the
