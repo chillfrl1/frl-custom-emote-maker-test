@@ -27,20 +27,41 @@ MediaPipe is loaded from the jsDelivr CDN at runtime, so no model files are bund
 ### Current deployment
 
 A Vercel project **`frl-custom-emote-maker`** exists in the `FRL` team
-(`prj_bCVA9N7qzCzJAANZ63FdAY0mfLVz`), with a preview deployment at:
+(`prj_bCVA9N7qzCzJAANZ63FdAY0mfLVz`). Latest preview deployment
+(`dpl_ARZA1GTDh1XfF6woUXxntLZ6D15t`, READY):
 
 ```
-https://frl-custom-emote-maker-brm74wfnc-frl8.vercel.app/
+https://frl-custom-emote-maker-hu5a3vi2n-frl8.vercel.app/
 ```
 
 Preview deployments in this team are behind Vercel SSO, so you need to be logged
 into Vercel to open it. To share it publicly, either turn off SSO protection for
 previews in the team's Vercel settings or deploy to production.
 
-The project is **not** linked to GitHub. Linking it needs a GitHub login connection
-on the Vercel account (Project Settings → Git → Connect Repository), after which
-every push to this branch can build automatically. Until then, redeploy the built
-`dist/` folder, or run `npx vercel --prod` locally.
+### How deploys work here
+
+The project is **not** linked to GitHub — linking needs a GitHub login connection on
+the Vercel account (Project Settings → Git → Connect Repository), after which every
+push to this branch can build automatically.
+
+Until then, a deployment uploads only [`scripts/vercel-build.sh`](scripts/vercel-build.sh)
+as `build.sh`, with these project settings:
+
+| Setting | Value |
+| --- | --- |
+| framework | `vite` |
+| buildCommand | `sh build.sh` |
+| installCommand | `true` (no-op; there is no `package.json` in the upload) |
+| outputDirectory | `dist` |
+
+The script downloads this branch's tarball from `codeload.github.com`, runs
+`npm install` and `npm run build` in a temp directory, and copies `dist/` back for
+Vercel to serve. Building from the repo instead of uploading a hand-copied bundle
+matters: an earlier upload of the minified bundle produced a file whose SHA-1 did not
+match the local build, so what was deployed was not quite what was tested.
+
+To redeploy after a push, create another deployment the same way, or link the repo as
+described above.
 
 ## How it works
 
